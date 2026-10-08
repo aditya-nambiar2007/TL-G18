@@ -39,8 +39,19 @@ bool http_post::login(const String &loginPath) {
     }
 
     if (res.success) {
-        // Adapt this token extraction based on your API response structure
-        _authToken = res.payload; 
+        // Extract token from JSON response payload {"ok":true,"token":"..."}
+        int tokenIdx = res.payload.indexOf("\"token\":\"");
+        if (tokenIdx != -1) {
+            int start = tokenIdx + 9;
+            int end = res.payload.indexOf("\"", start);
+            if (end != -1) {
+                _authToken = res.payload.substring(start, end);
+                return true;
+            }
+        }
+        // Fallback if payload is raw token string
+        _authToken = res.payload;
+        _authToken.trim();
         return true;
     }
 
@@ -81,7 +92,7 @@ HTTPResponse http_post::post(const String &path, const String &payload, const St
     // Re-authenticate and retry once on HTTP 401 Unauthorized or failure
     if ((!response.success || httpCode == 401) && retryOnAuthError) {
         if (login()) {
-            return post(path, payload, contentType, false); // Retry with retryOnAuthError set to false to prevent infinite loops
+            return post(path, payload, contentType, false); // Retry with retryOnAuthError set to false
         }
     }
 

@@ -25,7 +25,7 @@ private:
     String formatUrl(const String &path);
 
 public:
-    http_post(const String &baseUrl, const String &id = ESP_ID, const String &pwd = ESP_PWD, int timeoutMs = 5000);
+    http_post(const String &baseUrl, int timeoutMs = 5000);
 
     void setBaseUrl(const String &baseUrl);
 

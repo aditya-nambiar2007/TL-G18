@@ -1,9 +1,7 @@
 #include "http_post.h"
 
-http_post::http_post(const String &baseUrl, const String &id, const String &pwd, int timeoutMs) {
+http_post::http_post(const String &baseUrl, int timeoutMs) {
     _baseUrl = baseUrl;
-    _id = id;
-    _pwd = pwd;
     _timeout = timeoutMs;
 }
 

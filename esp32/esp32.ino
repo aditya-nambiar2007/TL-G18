@@ -7,7 +7,7 @@ String domain = "http://localhost:8080"; // do not end domain with '/'
 const char *ssid = SECRET_SSID;
 const char *password  = SECRET_WIFI_PASSWORD;
 
-http_post client(domain, ESP_ID, ESP_PWD);
+http_post client(domain);
 
 void init(){
     WiFi.begin(ssid, password);

@@ -1,0 +1,50 @@
+import { User } from "../db/db.js"
+import jwt from "jsonwebtoken";
+import { comparePassword, hashPassword, randomSalt } from "../utils/password.js";
+import { sseHandler } from "../utils/sse.js";
+
+const signup = async (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ message: "Bad Request: missing required fields" });
+    const salt = randomSalt()
+
+    new User({
+        email,
+        salt,
+        password: hashPassword(password, salt),
+        role: 'User'
+    }).save();
+
+    res.redirect('/login');
+}
+const login = async (req, res) => {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if (!user) return res.status(401).json({ message: "Unauthorized: user not found" });
+    if (!comparePassword(password, user.password, user.salt)) return res.status(401).json({ message: "Unauthorized: invalid password" });
+
+    const token = jwt.sign({ id: user._id, email: user.email, role: user.role }, process.env.JWT_SECRET || "supersecret", { expiresIn: '1h'});
+    res.cookie("token", token, { httpOnly: true, secure: process.env.NODE_ENV === "production" });
+    res.redirect('/dashboard');
+}
+
+const getUserInfo = async (req, res) => {
+    const token = req.cookies?.token;
+    if (!token) return res.status(401).json({ message: "Unauthorized: no token provided" });
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecret");
+        const user = await User.findById(decoded.id);
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.json({ email: user.email, role: user.role });
+    } catch (error) {
+        res.status(401).json({ message: "Unauthorized: invalid token" });
+    }
+}
+
+const logout = (req, res) => {
+    res.clearCookie("token");
+    res.redirect('/login');
+}
+
+export { signup, login, getUserInfo, logout, sseHandler };

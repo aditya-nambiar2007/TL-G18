@@ -6,9 +6,6 @@
 #include <WiFiClientSecure.h>
 #include "../arduino_secrets.h"
 
-const String id = "";
-const String pwd = "";
-
 struct HTTPResponse {
     int statusCode;
     String payload;
@@ -19,8 +16,8 @@ class http_post {
 private:
     int _timeout;
     String _baseUrl;
-    String _id = id;
-    String _pwd = pwd;
+    String _id = ESP_ID;
+    String _pwd = ESP_PWD;
     String _authToken;
     WiFiClientSecure _secureClient;
 

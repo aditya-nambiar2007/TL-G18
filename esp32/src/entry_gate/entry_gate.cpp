@@ -28,6 +28,7 @@ void EntryGate::processGate(int slotsOccupied, http_post &client) {
     if (exitVal == LOW) {
         digitalWrite(GREEN_LED_PIN, HIGH);
         _servo.write(90); // Open barrier
+
         // Send HTTP POST log to web backend (/api/esp32/entry-log)
         String payload = "{\"task\":\"Exit\"}";
         HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
@@ -36,42 +37,43 @@ void EntryGate::processGate(int slotsOccupied, http_post &client) {
         } else {
             Serial.println("Failed to send exit log (HTTP " + String(res.statusCode) + ")");
         }
-        return;
-        //Wait for vehicle to pass
+
+        // Wait for vehicle to pass entry sensor
         pulseIn(IR_PIN_ENTRY, LOW, 30000);
         delay(5000);
         _servo.write(0);  // Close barrier
         digitalWrite(GREEN_LED_PIN, LOW);
-
+        return;
     }
 
     // Handle Vehicle Entry
     int entryVal = digitalRead(IR_PIN_ENTRY);
     if (entryVal == LOW) {
-
-        // Send HTTP POST log to web backend (/api/esp32/entry-log)
-        String payload = "{\"task\":\"Entry\",\"slotsAvailable\":" + String(slotsAvailable) + "}";
-        HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
-        if (res.success) {
-            Serial.println("Entry log sent successfully (HTTP " + String(res.statusCode) + ")");
-        } else {
-            Serial.println("Failed to send entry log (HTTP " + String(res.statusCode) + ")");
-        }
-
         if (isFull) {
             digitalWrite(RED_LED_PIN, HIGH);
-            delay(5000);
+            delay(3000);
             digitalWrite(RED_LED_PIN, LOW);
             Serial.println("Entry denied: Parking lot is full.");
         } else {
             digitalWrite(GREEN_LED_PIN, HIGH);
             _servo.write(90); // Open barrier
-            //Wait for vehicle to pass
+
+            // Wait for vehicle to pass exit sensor
             pulseIn(IR_PIN_EXIT, LOW, 30000);
             delay(5000);
             _servo.write(0);  // Close barrier
             digitalWrite(GREEN_LED_PIN, LOW);
 
+            // Send HTTP POST log to web backend (/api/esp32/entry-log)
+            int updatedSlotsAvailable = slotsAvailable - 1;
+            if (updatedSlotsAvailable < 0) updatedSlotsAvailable = 0;
+            String payload = "{\"task\":\"Entry\",\"slotsAvailable\":" + String(updatedSlotsAvailable) + "}";
+            HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
+            if (res.success) {
+                Serial.println("Entry log sent successfully (HTTP " + String(res.statusCode) + ")");
+            } else {
+                Serial.println("Failed to send entry log (HTTP " + String(res.statusCode) + ")");
+            }
         }
     }
 }

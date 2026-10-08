@@ -10,7 +10,7 @@ const char *pwd  = SECRET_WIFI_PASSWORD; //Wifi Password
 http_post client(domain)
 
 void init(){
-    WiFi.begin(, "PASSWORD");
+    WiFi.begin(ssid, pwd);
     while (WiFi.status() != WL_CONNECTED) delay(500);
 
     // Pass only relative paths like "/data" or "api/v1/sensor"

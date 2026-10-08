@@ -8,9 +8,9 @@ let slots = {
 }
 
 const login = async (req, res) => {
-    const device = await Esp32LogIn.findById(req.id);
+    const device = await Esp32LogIn.findById(req.body.id);
     if (!device) return res.status(401).json({ message: "Unauthorized: device not found" });
-    if (!comparePassword(req.password, device.password, device.salt)) return res.status(401).json({ message: "Unauthorized: invalid password" });
+    if (!comparePassword(req.body.password, device.password, device.salt)) return res.status(401).json({ message: "Unauthorized: invalid password" });
     const token = jwt.sign({ id: device._id }, process.env.JWT_SECRET || "supersecret", { expiresIn: '2d' });
     res.cookie("token", token, { httpOnly: true, secure: process.env.NODE_ENV === "production" });
     res.status(200).json({ message: "Login successful" });

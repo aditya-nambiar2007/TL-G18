@@ -1,31 +1,38 @@
 #include <Arduino.h>
 #include <WiFi.h>
-#include "src/http_post/http_post.h"
+#include "src/http_post.h"
+#include "src/entry_gate.h"
 #include "arduino_secrets.h"
+#include "default_values.h"
 
-String domain = "http://localhost:8080"; // do not end domain with '/'
+String domain = DOMAIN; // do not end domain with '/'
 const char *ssid = SECRET_SSID;
 const char *password  = SECRET_WIFI_PASSWORD;
 
 http_post client(domain);
+EntryGate entryGate;
 
-void init(){
+int slotsOccupied = 0; // Live count of occupied slots
+
+void initWiFi(){
     WiFi.begin(ssid, password);
     while (WiFi.status() != WL_CONNECTED) delay(500);
 
     bool res = client.login();
 
     if (res) Serial.println("Login Success!");
-    else Serial.println(" Login Failed!");
+    else Serial.println("Login Failed!");
 }
 
 void setup() {
     Serial.begin(115200);
     Serial.println("Parking system starting");
 
-    init();
+    initWiFi();
+    entryGate.init();
 }
 
 void loop() {
+    entryGate.processGate(slotsOccupied, client);
     delay(100);
 }

@@ -16,8 +16,8 @@ class http_post {
 private:
     int _timeout;
     String _baseUrl;
-    String _id;
-    String _pwd;
+    String _id = ESP_ID;
+    String _pwd = ESP_PWD;
     String _authToken;
     WiFiClientSecure _secureClient;
 
@@ -34,10 +34,8 @@ private:
     }
 
 public:
-    inline http_post(const String &baseUrl, const String &id = ESP_ID, const String &pwd = ESP_PWD, int timeoutMs = 5000) {
+    inline http_post(const String &baseUrl, int timeoutMs = 5000) {
         _baseUrl = baseUrl;
-        _id = id;
-        _pwd = pwd;
         _timeout = timeoutMs;
     }
 

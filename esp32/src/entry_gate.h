@@ -6,13 +6,6 @@
 #include "http_post.h"
 #include "../default_values.h"
 
-// Hardware Pin Definitions
-#define SERVO_PIN        13
-#define IR_PIN_ENTRY     37
-#define IR_PIN_EXIT      38
-#define GREEN_LED_PIN    10
-#define RED_LED_PIN      11
-
 class EntryGate {
 private:
     Servo _servo;

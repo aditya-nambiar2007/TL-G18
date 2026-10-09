@@ -78,7 +78,7 @@ public:
 
     inline void clear()
     {
-        lcd.clear()
+        lcd.clear();
     }
 };
 

@@ -63,7 +63,7 @@ const entryLog = async (req, res) => {
 const parkingLog = async (req, res) => {
     try {
         const { parkingSlotId, task } = req.body || {};
-        if (!parkingSlotId || !task) {
+        if (parkingSlotId === undefined || task === undefined) {
             return res.status(400).json({ ok: false, error: "Missing required fields: parkingSlotId or task" }); // 400 Bad Request
         }
 

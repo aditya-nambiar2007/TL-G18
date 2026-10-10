@@ -6,17 +6,20 @@
 #include "http_post.h"
 #include "../default_values.h"
 
-class EntryGate {
+class EntryGate
+{
 private:
     Servo _servo;
     int _maxSlots;
 
 public:
-    inline EntryGate(int maxSlots = MAX_SLOTS) {
+    inline EntryGate(int maxSlots = MAX_SLOTS)
+    {
         _maxSlots = maxSlots;
     }
 
-    inline void init() {
+    inline void init()
+    {
         ESP32PWM::allocateTimer(0);
         _servo.setPeriodHertz(50);
         _servo.attach(SERVO_PIN, 500, 2400);
@@ -31,21 +34,26 @@ public:
         digitalWrite(RED_LED_PIN, LOW);
     }
 
-    inline void processGate(int slotsOccupied, http_post &client) {
+    inline void processGate(int slotsOccupied, http_post &client)
+    {
         int exitVal = digitalRead(IR_PIN_EXIT);
         int slotsAvailable = _maxSlots - slotsOccupied;
         bool isFull = slotsAvailable <= 0;
 
         // Handle Vehicle Exit
-        if (exitVal == LOW) {
+        if (exitVal == LOW)
+        {
             digitalWrite(GREEN_LED_PIN, HIGH);
             _servo.write(90);
 
             String payload = "{\"task\":\"Exit\"}";
             HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
-            if (res.success) {
+            if (res.success)
+            {
                 Serial.println("Exit log sent successfully (HTTP " + String(res.statusCode) + ")");
-            } else {
+            }
+            else
+            {
                 Serial.println("Failed to send exit log (HTTP " + String(res.statusCode) + ")");
             }
 
@@ -58,14 +66,20 @@ public:
 
         // Handle Vehicle Entry
         int entryVal = digitalRead(IR_PIN_ENTRY);
-        if (entryVal == LOW) {
-            if (isFull) {
+        if (entryVal == LOW)
+        {
+            if (isFull)
+            {
                 digitalWrite(RED_LED_PIN, HIGH);
-                pulseIn(entryVal, HIGH, 30000);
-                delay(5000);
+                tone(BUZZER_PIN, frequency);
+                delay(1500);
                 digitalWrite(RED_LED_PIN, LOW);
+                noTone(BUZZER_PIN);
+                delay(1500);
                 Serial.println("Entry denied: Parking lot is full.");
-            } else {
+            }
+            else
+            {
                 digitalWrite(GREEN_LED_PIN, HIGH);
                 _servo.write(90);
 
@@ -75,12 +89,16 @@ public:
                 digitalWrite(GREEN_LED_PIN, LOW);
 
                 int updatedSlotsAvailable = slotsAvailable - 1;
-                if (updatedSlotsAvailable < 0) updatedSlotsAvailable = 0;
+                if (updatedSlotsAvailable < 0)
+                    updatedSlotsAvailable = 0;
                 String payload = "{\"task\":\"Entry\",\"slotsAvailable\":" + String(updatedSlotsAvailable) + "}";
                 HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
-                if (res.success) {
+                if (res.success)
+                {
                     Serial.println("Entry log sent successfully (HTTP " + String(res.statusCode) + ")");
-                } else {
+                }
+                else
+                {
                     Serial.println("Failed to send entry log (HTTP " + String(res.statusCode) + ")");
                 }
             }

@@ -6,6 +6,7 @@
 #define IR_PIN_EXIT      38
 #define GREEN_LED_PIN    10
 #define RED_LED_PIN      11
+#define BUZZER_PIN       9
 
 //For Parking Slots
 #define MAX_SLOTS 4

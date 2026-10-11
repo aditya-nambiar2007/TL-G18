@@ -31,7 +31,7 @@ public:
         pinMode(RED_LED_PIN, OUTPUT);
 
         digitalWrite(GREEN_LED_PIN, LOW);
-        digitalWrite(RED_LED_PIN, LOW);
+        digitalWrite(RED_LED_PIN, HIGH);
     }
 
     inline void processGate(int slotsOccupied, http_post &client)
@@ -39,11 +39,12 @@ public:
         int exitVal = digitalRead(IR_PIN_EXIT);
         int slotsAvailable = _maxSlots - slotsOccupied;
         bool isFull = slotsAvailable <= 0;
-
+        
         // Handle Vehicle Exit
         if (exitVal == LOW)
         {
             digitalWrite(GREEN_LED_PIN, HIGH);
+            digitalWrite(RED_LED_PIN, LOW);
             _servo.write(90);
 
             String payload = "{\"task\":\"Exit\"}";
@@ -61,6 +62,7 @@ public:
             delay(5000);
             _servo.write(0);
             digitalWrite(GREEN_LED_PIN, LOW);
+            digitalWrite(RED_LED_PIN, HIGH);
             return;
         }
 
@@ -76,17 +78,21 @@ public:
                 digitalWrite(RED_LED_PIN, LOW);
                 noTone(BUZZER_PIN);
                 delay(1500);
+                digitalWrite(RED_LED_PIN, HIGH);
                 Serial.println("Entry denied: Parking lot is full.");
             }
             else
             {
                 digitalWrite(GREEN_LED_PIN, HIGH);
+                digitalWrite(RED_LED_PIN, LOW);
                 _servo.write(90);
 
                 pulseIn(IR_PIN_EXIT, LOW, 30000);
                 delay(5000);
                 _servo.write(0);
                 digitalWrite(GREEN_LED_PIN, LOW);
+                digitalWrite(RED_LED_PIN, HIGH);
+            
 
                 int updatedSlotsAvailable = slotsAvailable - 1;
                 if (updatedSlotsAvailable < 0)

@@ -43,9 +43,11 @@ public:
         // Handle Vehicle Exit
         if (exitVal == LOW)
         {
+            Serial.println("Exit event detected.");
             digitalWrite(GREEN_LED_PIN, HIGH);
             digitalWrite(RED_LED_PIN, LOW);
             _servo.write(90);
+            Serial.println("Opening gate for vehicle exit.");
 
             String payload = "{\"task\":\"Exit\"}";
             HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
@@ -61,6 +63,7 @@ public:
             pulseIn(IR_PIN_ENTRY, LOW, 30000);
             delay(5000);
             _servo.write(0);
+            Serial.println("Closing gate after vehicle exit.");
             digitalWrite(GREEN_LED_PIN, LOW);
             digitalWrite(RED_LED_PIN, HIGH);
             return;
@@ -70,26 +73,29 @@ public:
         int entryVal = digitalRead(IR_PIN_ENTRY);
         if (entryVal == LOW)
         {
+            Serial.println("Entry event detected.");
             if (isFull)
             {
+                Serial.println("Entry denied: Parking lot is full.");
                 digitalWrite(RED_LED_PIN, HIGH);
-                tone(BUZZER_PIN, frequency);
+                tone(BUZZER_PIN, 1000);
                 delay(1500);
                 digitalWrite(RED_LED_PIN, LOW);
                 noTone(BUZZER_PIN);
                 delay(1500);
                 digitalWrite(RED_LED_PIN, HIGH);
-                Serial.println("Entry denied: Parking lot is full.");
             }
             else
             {
                 digitalWrite(GREEN_LED_PIN, HIGH);
                 digitalWrite(RED_LED_PIN, LOW);
                 _servo.write(90);
+                Serial.println("Opening gate for vehicle entry.");
 
                 pulseIn(IR_PIN_EXIT, LOW, 30000);
                 delay(5000);
                 _servo.write(0);
+                Serial.println("Closing gate after vehicle entry.");
                 digitalWrite(GREEN_LED_PIN, LOW);
                 digitalWrite(RED_LED_PIN, HIGH);
             

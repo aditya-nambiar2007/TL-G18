@@ -25,10 +25,10 @@ void initWiFi(){
 }
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
     Serial.println("Parking system starting");
 
-    initWiFi();
+    //initWiFi();
     entryGate.init();
 }
 

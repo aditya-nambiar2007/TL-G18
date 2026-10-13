@@ -11,8 +11,8 @@ const char *password  = SECRET_WIFI_PASSWORD;
 
 http_post client(domain);
 EntryGate entryGate;
+parking_slots_manager P;
 
-int slotsOccupied = 0; // Live count of occupied slots
 
 void initWiFi(){
     WiFi.begin(ssid, password);
@@ -25,14 +25,16 @@ void initWiFi(){
 }
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
     Serial.println("Parking system starting");
 
     initWiFi();
     entryGate.init();
+    P.init();
 }
 
 void loop() {
-    entryGate.processGate(slotsOccupied, client);
+    P.sense();
+    entryGate.processGate(P.occupiedCount(), client);
     delay(100);
 }

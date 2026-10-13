@@ -42,16 +42,18 @@ public:
             _isInitialized = true;
 
             int task = _isOccupied ? 1 : 0; // 1 = Entry/Occupied, 0 = Exit/Empty
-            String payload = "{\"parkingSlotId\":" + String(_slotId) + ",\"task\":" + String(task) + "}";
+            Serial.println("Detection: Slot " + String(_slotId) + " is " +
+                           (_isOccupied ? "Occupied" : "Empty"));
 
-            HTTPResponse res = client.postJSON("/api/esp32/parking-log", payload);
-            if (res.success) {
-                Serial.println("Slot " + String(_slotId) + " state changed to " + 
-                               (_isOccupied ? "Occupied" : "Empty") + " (HTTP " + String(res.statusCode) + ")");
-            } else {
-                Serial.println("Failed to send HTTP log for Slot " + String(_slotId) + 
-                               " (HTTP " + String(res.statusCode) + ")");
-            }
+            // String payload = "{\"parkingSlotId\":" + String(_slotId) + ",\"task\":" + String(task) + "}";
+            // HTTPResponse res = client.postJSON("/api/esp32/parking-log", payload);
+            // if (res.success) {
+            //     Serial.println("Slot " + String(_slotId) + " state changed to " + 
+            //                    (_isOccupied ? "Occupied" : "Empty") + " (HTTP " + String(res.statusCode) + ")");
+            // } else {
+            //     Serial.println("Failed to send HTTP log for Slot " + String(_slotId) + 
+            //                    " (HTTP " + String(res.statusCode) + ")");
+            // }
             return true; 
         }
 

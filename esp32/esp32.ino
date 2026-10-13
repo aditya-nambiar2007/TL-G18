@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include "src/http_post.h"
 #include "src/entry_gate.h"
+#include "src/parking_slots_manager.h"
 #include "arduino_secrets.h"
 #include "default_values.h"
 
@@ -11,7 +12,7 @@ const char *password  = SECRET_WIFI_PASSWORD;
 
 http_post client(domain);
 EntryGate entryGate;
-parking_slots_manager P;
+parking_slots_manager P(client);
 
 
 void initWiFi(){

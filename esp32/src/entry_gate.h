@@ -34,7 +34,7 @@ public:
         digitalWrite(RED_LED_PIN, HIGH);
     }
 
-    inline void processGate(int slotsOccupied, http_post &client, lcd_print lcd)
+    inline void processGate(int slotsOccupied, http_post &client, lcd_print &lcd)
     {
         int exitVal = digitalRead(IR_PIN_EXIT);
         int slotsAvailable = _maxSlots - slotsOccupied;
@@ -77,7 +77,7 @@ public:
             if (isFull)
             {
                 Serial.println("Entry denied: Parking lot is full.");
-                lcd.clear();
+                lcd.clear_scr();
                 lcd.write("Slots Are Full !", 0);
                 digitalWrite(RED_LED_PIN, HIGH);
                 tone(BUZZER_PIN, 1000);

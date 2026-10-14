@@ -14,21 +14,23 @@ private:
 public:
     inline lcd_print() : lcd(0x27, 16, 2)
     {
+    }
+    inline void init(){
         Wire.begin(21, 22);
         lcd.init();
         lcd.backlight();
-
+        lcd.clear();
         for (int i = 0; i < MAX_SLOTS; i++)
         {
             occupied[i] = false;
         }
-
+    
         lcd.setCursor(0, 0);
         lcd.print("Welcome!");
         lcd.setCursor(0, 1);
         lcd.print("Have a nice day;");
-    }
 
+    }
     inline void write(String s, int line)
     {
         lcd.setCursor(0, line);
@@ -76,7 +78,7 @@ public:
         print_status();
     }
 
-    inline void clear()
+    inline void clear_scr()
     {
         lcd.clear();
     }

@@ -14,7 +14,7 @@ const char *password  = SECRET_WIFI_PASSWORD;
 http_post client(domain);
 EntryGate entryGate;
 parking_slots_manager P(client);
-lcd_print lcd();
+lcd_print lcd;
 
 
 void initWiFi(){
@@ -30,11 +30,11 @@ void initWiFi(){
 void setup() {
     Serial.begin(115200);
     Serial.println("Parking system starting");
-
+    lcd.init();
     //initWiFi();
     entryGate.init();
     P.init();
-    lcd.clear();
+    lcd.clear_scr();
     lcd.print_status(P.occupied());
 }
 

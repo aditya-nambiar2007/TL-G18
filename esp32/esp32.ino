@@ -3,6 +3,7 @@
 #include "src/http_post.h"
 #include "src/entry_gate.h"
 #include "src/parking_slots_manager.h"
+#include "src/lcd.h"
 #include "arduino_secrets.h"
 #include "default_values.h"
 
@@ -13,6 +14,7 @@ const char *password  = SECRET_WIFI_PASSWORD;
 http_post client(domain);
 EntryGate entryGate;
 parking_slots_manager P(client);
+lcd_print lcd();
 
 
 void initWiFi(){
@@ -32,10 +34,13 @@ void setup() {
     //initWiFi();
     entryGate.init();
     P.init();
+    lcd.clear();
+    lcd.print_status(P.occupied());
 }
 
 void loop() {
     P.sense();
-    entryGate.processGate(P.occupiedCount(), client);
+    lcd.print_status(P.occupied());
+    entryGate.processGate(P.occupiedCount(), client, lcd);
     delay(100);
 }

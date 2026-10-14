@@ -2,7 +2,7 @@
 
 // Hardware Pin Definitions for entry gate
 #define SERVO_PIN        13
-#define IR_PIN_ENTRY     22
+#define IR_PIN_ENTRY     18
 #define IR_PIN_EXIT      23
 #define GREEN_LED_PIN    2
 #define RED_LED_PIN      4

@@ -25,8 +25,8 @@ public:
         _servo.attach(SERVO_PIN, 600, 2400);
         _servo.write(0);
 
-        pinMode(IR_PIN_ENTRY, INPUT);
-        pinMode(IR_PIN_EXIT, INPUT);
+        pinMode(IR_PIN_ENTRY, INPUT_PULLUP);
+        pinMode(IR_PIN_EXIT, INPUT_PULLUP);
         pinMode(GREEN_LED_PIN, OUTPUT);
         pinMode(RED_LED_PIN, OUTPUT);
 

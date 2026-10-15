@@ -35,14 +35,18 @@ public:
     }
 
     inline bool update(http_post &client) {
-        bool currentOccupied = (digitalRead(_detectionPin) == LOW);
+        bool read1 = (digitalRead(_detectionPin) == LOW);
+        delay(20);
+        bool read2 = (digitalRead(_detectionPin) == LOW);
+        if (read1 != read2) return false; // unstable / noise, ignore
+        bool currentOccupied = read1;
 
         if (currentOccupied != _isOccupied || !_isInitialized) {
             _isOccupied = currentOccupied;
             _isInitialized = true;
 
-            int task = _isOccupied ? 1 : 0; // 1 = Entry/Occupied, 0 = Exit/Empty
-            Serial.println("Detection: Slot " + String(_slotId) + " is " +
+            int task = _isOccupied ? 1 : 0;
+            Serial.println("Slot " + String(_slotId) + ": " +
                            (_isOccupied ? "Occupied" : "Empty"));
 
             // String payload = "{\"parkingSlotId\":" + String(_slotId) + ",\"task\":" + String(task) + "}";
@@ -54,10 +58,10 @@ public:
             //     Serial.println("Failed to send HTTP log for Slot " + String(_slotId) + 
             //                    " (HTTP " + String(res.statusCode) + ")");
             // }
-            return true; 
+            return true;
         }
 
-        return false; 
+        return false;
     }
 };
 

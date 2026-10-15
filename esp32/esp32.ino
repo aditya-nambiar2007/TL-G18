@@ -40,7 +40,9 @@ void setup() {
 
 void loop() {
     P.sense();
-    lcd.print_status(P.occupied());
+    if (P.hasChanged()) {
+        lcd.print_status(P.occupied());
+    }
     entryGate.processGate(P.occupiedCount(), client, lcd);
     delay(100);
 }

@@ -65,7 +65,7 @@ public:
         for (int i = 0; i < MAX_SLOTS; i++)
         {
             int slotNum = i + 1;
-            line1 += "S" + String(slotNum) + ":" + (occupied[i] ? "F " : "A ");
+            line1 += String(slotNum) + ":" + (occupied[i] ? "F " : "A ");
         }
         while (line1.length() < 16)
             line1 += " ";

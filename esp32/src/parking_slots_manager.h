@@ -36,11 +36,18 @@ public:
         P4.init();
     }
 
+    bool _changed = false;
+
     inline void sense() {
-        P1.update(*client);
-        P2.update(*client);
-        P3.update(*client);
-        P4.update(*client);
+        _changed = false;
+        _changed |= P1.update(*client);
+        _changed |= P2.update(*client);
+        _changed |= P3.update(*client);
+        _changed |= P4.update(*client);
+    }
+
+    inline bool hasChanged() {
+        return _changed;
     }
 
     inline bool *occupied() {

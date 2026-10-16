@@ -30,7 +30,7 @@ public:
         }
 
         digitalWrite(LED_STRIP1_PIN, flag_any ? HIGH : LOW);
-        digitalWrite(LED_STRIP2_PIN, flag1 ? HIGH : LOW);
+        digitalWrite(LED_STRIP2_PIN, flag_3_4 ? HIGH : LOW);
     }
 };
 

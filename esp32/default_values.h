@@ -11,7 +11,7 @@
 //For Parking Slots
 #define MAX_SLOTS 4
 
-#define PARKING_SLOT1_IR 34
-#define PARKING_SLOT2_IR 35
-#define PARKING_SLOT3_IR 36
-#define PARKING_SLOT4_IR 39
+#define PARKING_SLOT1_IR 32
+#define PARKING_SLOT2_IR 33
+#define PARKING_SLOT3_IR 34
+#define PARKING_SLOT4_IR 35

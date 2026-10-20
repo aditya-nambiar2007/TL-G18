@@ -4,6 +4,7 @@
 #include "src/entry_gate.h"
 #include "src/parking_slots_manager.h"
 #include "src/lcd.h"
+#include "src/led_strips.h"
 #include "arduino_secrets.h"
 #include "default_values.h"
 
@@ -15,6 +16,7 @@ http_post client(domain);
 EntryGate entryGate;
 parking_slots_manager P(client);
 lcd_print lcd;
+led_strips strips;
 
 
 void initWiFi(){
@@ -34,14 +36,17 @@ void setup() {
     //initWiFi();
     entryGate.init();
     P.init();
+    strips.init();
     lcd.clear_scr();
     lcd.print_status(P.occupied());
+    strips.update(P.occupied());
 }
 
 void loop() {
     P.sense();
     if (P.hasChanged()) {
         lcd.print_status(P.occupied());
+        strips.update(P.occupied());
     }
     entryGate.processGate(P.occupiedCount(), client, lcd);
     delay(100);

@@ -15,3 +15,7 @@
 #define PARKING_SLOT2_IR 33
 #define PARKING_SLOT3_IR 34
 #define PARKING_SLOT4_IR 35
+
+// Active-high control pins for external LED strip drivers
+#define LED_STRIP1_PIN 16
+#define LED_STRIP2_PIN 17

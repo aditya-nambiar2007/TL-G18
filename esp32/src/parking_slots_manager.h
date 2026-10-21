@@ -40,10 +40,19 @@ public:
 
     inline void sense() {
         _changed = false;
-        _changed |= P1.update(*client);
-        _changed |= P2.update(*client);
-        _changed |= P3.update(*client);
-        _changed |= P4.update(*client);
+        // Pure GPIO reads – safe to call every loop() tick with no WiFi.
+        _changed |= P1.update();
+        _changed |= P2.update();
+        _changed |= P3.update();
+        _changed |= P4.update();
+    }
+
+    // Call this only when WiFi is connected to flush any pending HTTP posts.
+    inline void postUpdates() {
+        P1.postUpdate(*client);
+        P2.postUpdate(*client);
+        P3.postUpdate(*client);
+        P4.postUpdate(*client);
     }
 
     inline bool hasChanged() {

@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <WiFi.h>
 #include "../arduino_secrets.h"
 
 struct HTTPResponse {
@@ -19,7 +20,12 @@ private:
     String _id = ESP_ID;
     String _pwd = ESP_PWD;
     String _authToken;
-    WiFiClientSecure _secureClient;
+
+    // --- FIX: heap-allocated clients so they are NEVER created on the stack
+    //     inside loop(). Stack-allocating HTTPClient (~500 B) on every call
+    //     from loop() was exhausting the ESP32 stack and causing panics.
+    HTTPClient       *_http;          // reused for plain HTTP
+    WiFiClientSecure *_secureClient;  // reused for HTTPS
 
     inline String formatUrl(const String &path) {
         if (path.startsWith("http://") || path.startsWith("https://")) {
@@ -33,10 +39,31 @@ private:
         return fullUrl;
     }
 
+    // Guard: returns false (with a log) when WiFi is not connected.
+    inline bool wifiReady() {
+        if (WiFi.status() != WL_CONNECTED) {
+            Serial.println("[http_post] WiFi not connected – skipping request.");
+            return false;
+        }
+        return true;
+    }
+
 public:
     inline http_post(const String &baseUrl, int timeoutMs = 5000) {
         _baseUrl = baseUrl;
         _timeout = timeoutMs;
+        // Allocate on the heap once; reused for every request.
+        _http         = new HTTPClient();
+        _secureClient = new WiFiClientSecure();
+    }
+
+    // Prevent copies – these objects own heap resources.
+    http_post(const http_post &) = delete;
+    http_post &operator=(const http_post &) = delete;
+
+    ~http_post() {
+        delete _http;
+        delete _secureClient;
     }
 
     inline void setBaseUrl(const String &baseUrl) {
@@ -76,36 +103,43 @@ public:
         return false;
     }
 
-    inline HTTPResponse post(const String &path, const String &payload, const String &contentType = "application/json", bool retryOnAuthError = true) {
+    inline HTTPResponse post(const String &path, const String &payload,
+                             const String &contentType = "application/json",
+                             bool retryOnAuthError = true) {
         HTTPResponse response = {-1, "", false};
-        HTTPClient http;
+
+        if (!wifiReady()) {
+            response.payload = "WiFi not connected";
+            return response;
+        }
 
         String fullUrl = formatUrl(path);
 
-        http.setTimeout(_timeout);
-        if (!http.begin(fullUrl)) {
+        // Reuse the heap-allocated HTTPClient – no stack bloat.
+        _http->setTimeout(_timeout);
+        if (!_http->begin(fullUrl)) {
             response.payload = "Failed to connect/parse URL";
             return response;
         }
 
-        http.addHeader("Content-Type", contentType);
+        _http->addHeader("Content-Type", contentType);
         if (_authToken.length() > 0) {
-            http.addHeader("Authorization", "Bearer " + _authToken);
+            _http->addHeader("Authorization", "Bearer " + _authToken);
         }
 
-        int httpCode = http.POST(payload);
+        int httpCode = _http->POST(payload);
         response.statusCode = httpCode;
 
         if (httpCode > 0) {
-            response.payload = http.getString();
+            response.payload = _http->getString();
             if (httpCode >= 200 && httpCode < 300) {
                 response.success = true;
             }
         } else {
-            response.payload = http.errorToString(httpCode);
+            response.payload = _http->errorToString(httpCode);
         }
 
-        http.end();
+        _http->end();
 
         if ((!response.success || httpCode == 401) && retryOnAuthError) {
             if (login()) {
@@ -116,46 +150,55 @@ public:
         return response;
     }
 
-    inline HTTPResponse postJSON(const String &path, const String &jsonPayload, bool retryOnAuthError = true) {
+    inline HTTPResponse postJSON(const String &path, const String &jsonPayload,
+                                 bool retryOnAuthError = true) {
         return post(path, jsonPayload, "application/json", retryOnAuthError);
     }
 
-    inline HTTPResponse postHTTPS(const String &path, const String &jsonPayload, bool allowInsecure = true, const char *rootCA = nullptr, bool retryOnAuthError = true) {
+    inline HTTPResponse postHTTPS(const String &path, const String &jsonPayload,
+                                  bool allowInsecure = true,
+                                  const char *rootCA = nullptr,
+                                  bool retryOnAuthError = true) {
         HTTPResponse response = {-1, "", false};
-        HTTPClient http;
+
+        if (!wifiReady()) {
+            response.payload = "WiFi not connected";
+            return response;
+        }
 
         String fullUrl = formatUrl(path);
 
         if (rootCA != nullptr) {
-            _secureClient.setCACert(rootCA);
+            _secureClient->setCACert(rootCA);
         } else if (allowInsecure) {
-            _secureClient.setInsecure();
+            _secureClient->setInsecure();
         }
 
-        http.setTimeout(_timeout);
-        if (!http.begin(_secureClient, fullUrl)) {
+        // Reuse the heap-allocated HTTPClient – no stack bloat.
+        _http->setTimeout(_timeout);
+        if (!_http->begin(*_secureClient, fullUrl)) {
             response.payload = "Failed to initiate HTTPS connection";
             return response;
         }
 
-        http.addHeader("Content-Type", "application/json");
+        _http->addHeader("Content-Type", "application/json");
         if (_authToken.length() > 0) {
-            http.addHeader("Authorization", "Bearer " + _authToken);
+            _http->addHeader("Authorization", "Bearer " + _authToken);
         }
 
-        int httpCode = http.POST(jsonPayload);
+        int httpCode = _http->POST(jsonPayload);
         response.statusCode = httpCode;
 
         if (httpCode > 0) {
-            response.payload = http.getString();
+            response.payload = _http->getString();
             if (httpCode >= 200 && httpCode < 300) {
                 response.success = true;
             }
         } else {
-            response.payload = http.errorToString(httpCode);
+            response.payload = _http->errorToString(httpCode);
         }
 
-        http.end();
+        _http->end();
 
         if ((!response.success || httpCode == 401) && retryOnAuthError) {
             if (login()) {

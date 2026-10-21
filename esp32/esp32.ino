@@ -49,5 +49,12 @@ void loop() {
         strips.update(P.occupied());
     }
     entryGate.processGate(P.occupiedCount(), client, lcd);
+
+    // Only flush HTTP posts when WiFi is actually up.
+    // This keeps the sensor-polling path crash-free when WiFi is disabled.
+    if (WiFi.status() == WL_CONNECTED) {
+        P.postUpdates();
+    }
+
     delay(100);
 }

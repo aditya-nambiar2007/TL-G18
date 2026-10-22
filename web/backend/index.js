@@ -2,6 +2,7 @@ import express from 'express'
 import cookieParser from "cookie-parser"
 import esp32Routes from "./routes/esp32.js";
 import userRoutes from "./routes/user.js";
+import cors from "cors"
 import { config } from "dotenv";
 
 config();
@@ -15,13 +16,13 @@ const loggingMiddleware = (req, res, next) => {
     }
     else next();
 }
-
+app.use(cors());
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
 app.use(loggingMiddleware)
 
-app.get('/', (req, res)=>{res.status(200).send("AMN")})
+app.get('/', (req, res) => { res.status(200).send("AMN") })
 app.use("/api/esp32", esp32Routes);
 app.use("/api/user", userRoutes);
 

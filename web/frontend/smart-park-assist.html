@@ -24,149 +24,28 @@ main{max-width:1000px;margin:0 auto;padding:48px 24px}
 .slot small{font-size:14px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-top:4px}
 .summary{text-align:center;margin-top:36px;font-size:18px}
 .note{text-align:center;margin-top:10px;font-size:14px}
-#auth{max-width:380px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-#auth h2{margin:0 0 20px;font-weight:500;color:var(--title);font-size:26px}
-label{display:block;font-size:14px;margin:14px 0 6px}
-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-size:16px;font-family:inherit;background:var(--bg);color:var(--title)}
-.primary{width:100%;margin-top:22px;padding:13px;border:0;border-radius:14px;background:var(--free);color:#111;font-size:18px;font-weight:600}
-.link{background:none;border:0;color:inherit;text-decoration:underline;font-size:14px;margin-top:16px;padding:0}
-#msg{margin-top:14px;font-size:14px;min-height:18px}
-#msg.err{color:var(--busy)}
 @media(max-width:600px){.grid{grid-template-columns:1fr;gap:24px}header{font-size:22px}.slot{font-size:26px;min-height:110px}}
 </style>
 </head>
 <body>
 <header>
   <span>Smart Park Assist</span>
-  <div class="right" id="userbar" hidden>
-    <span id="live">Connecting…</span>
-    <span id="who"></span>
-    <button class="btn-sm" id="logout">Log out</button>
-  </div>
+  <div class="right"><span id="live">Connecting…</span></div>
 </header>
 
-<section id="auth" hidden>
-  <h2 id="auth-title">Log in</h2>
-  <label for="email">Email</label>
-  <input id="email" type="email" autocomplete="email">
-  <label for="password">Password</label>
-  <input id="password" type="password" autocomplete="current-password">
-  <button class="primary" id="submit">Log in</button>
-  <div id="msg"></div>
-  <button class="link" id="toggle">No account? Sign up</button>
-</section>
-
-<main id="dash" hidden>
+<main id="dash">
   <div class="grid" id="grid"></div>
   <div class="summary" id="summary"></div>
-  <div class="note" id="note"></div>
+  <div class="note">Live occupancy is read-only. Device updates and other backend actions remain protected.</div>
 </main>
 
 <script>
-// ===== CONFIG =====
-// Path where the backend router is mounted (see app.use(...) in your index.js).
-const API = "/api";
+const API = "http://10.104.24.121:3000/api/esp32";
 const DEFAULT_SLOTS = [1, 2, 3, 4];   // shown grey until the backend reports them
-// ==================
 
 const $ = id => document.getElementById(id);
 const slots = {};          // { "1": "Filled" | "Empty" }
-let es = null;
-let mode = "login";
-
-const api = (path, opts = {}) => fetch(API + path, {
-  credentials: "include",
-  headers: { "Content-Type": "application/json" },
-  ...opts
-});
-
-/* ---------- Views ---------- */
-function showAuth(message, isErr) {
-  if (es) { es.close(); es = null; }
-  $("auth").hidden = false; $("dash").hidden = true; $("userbar").hidden = true;
-  setMsg(message || "", isErr);
-}
-function setMsg(t, err) { const m = $("msg"); m.textContent = t; m.className = err ? "err" : ""; }
-
-function setMode(m) {
-  mode = m;
-  $("auth-title").textContent = m === "login" ? "Log in" : "Sign up";
-  $("submit").textContent = m === "login" ? "Log in" : "Create account";
-  $("toggle").textContent = m === "login" ? "No account? Sign up" : "Have an account? Log in";
-  $("password").autocomplete = m === "login" ? "current-password" : "new-password";
-  setMsg("");
-}
-
-/* ---------- Auth ---------- */
-async function submitAuth() {
-  const email = $("email").value.trim(), password = $("password").value;
-  if (!email || !password) return setMsg("Enter your email and password.", true);
-  try {
-    const res = await api(mode === "login" ? "/login" : "/signup", {
-      method: "POST", body: JSON.stringify({ email, password })
-    });
-    // The backend answers success with a redirect and errors with JSON
-    if (res.status === 400 || res.status === 401) {
-      let m = "Something went wrong.";
-      try { m = (await res.json()).message || m; } catch {}
-      return setMsg(m, true);
-    }
-    if (mode === "signup") { setMode("login"); return setMsg("Account created. Please log in."); }
-    await startDashboard();
-  } catch (e) {
-    setMsg("Can’t reach the server.", true);
-  }
-}
-
-async function logout() {
-  try { await api("/logout", { method: "POST" }); } catch {}
-  Object.keys(slots).forEach(k => delete slots[k]);
-  showAuth("");
-}
-
-/* ---------- Dashboard ---------- */
-async function startDashboard() {
-  const res = await api("/me");
-  if (!res.ok) return showAuth("Login failed. Check the server logs.", true);
-  const me = await res.json();
-
-  $("auth").hidden = true; $("dash").hidden = false; $("userbar").hidden = false;
-  $("who").textContent = `${me.email} · ${me.role}`;
-
-  const isAdmin = me.role === "Admin" || me.role === "Super-Admin";
-  $("note").textContent = isAdmin ? "" : "Slots turn red or green as soon as their status changes.";
-  render();
-  if (isAdmin) await loadSnapshot();
-  openStream();
-}
-
-// Admins can fetch the full current state: { "1": "Filled", "2": "Empty" }
-async function loadSnapshot() {
-  try {
-    const res = await api("/parking-slots");
-    if (res.ok) Object.assign(slots, await res.json());
-    render();
-  } catch {}
-}
-
-// Live updates: event "spot_update" -> { slotId, occupied, timestamp }
-function openStream() {
-  if (es) es.close();
-  es = new EventSource(API + "/sse", { withCredentials: true });
-  es.onopen = () => { $("live").textContent = "● Live"; };
-  es.addEventListener("spot_update", e => {
-    const d = JSON.parse(e.data);
-    slots[d.slotId] = d.occupied ? "Filled" : "Empty";
-    render();
-  });
-  es.onerror = async () => {
-    $("live").textContent = "Reconnecting…";
-    if (es.readyState === EventSource.CLOSED) {   // e.g. session expired
-      const r = await api("/me").catch(() => null);
-      if (!r || !r.ok) showAuth("Session expired. Please log in again.", true);
-    }
-  };
-}
+let stream;
 
 function render() {
   const ids = [...new Set([...DEFAULT_SLOTS.map(String), ...Object.keys(slots)])]
@@ -183,19 +62,24 @@ function render() {
     : "";
 }
 
-/* ---------- Init ---------- */
-$("submit").onclick = submitAuth;
-$("toggle").onclick = () => setMode(mode === "login" ? "signup" : "login");
-$("logout").onclick = logout;
-["email", "password"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") submitAuth(); }));
+function openStream() {
+  stream = new EventSource(`${API}/sse`);
+  stream.onopen = () => { $("live").textContent = "● Live"; };
+  stream.addEventListener("slot_snapshot", event => {
+    const snapshot = JSON.parse(event.data);
+    Object.assign(slots, snapshot.slots);
+    render();
+  });
+  stream.addEventListener("spot_update", event => {
+    const update = JSON.parse(event.data);
+    slots[update.slotId] = update.occupied ? "Filled" : "Empty";
+    render();
+  });
+  stream.onerror = () => { $("live").textContent = "Reconnecting…"; };
+}
 
-(async () => {
-  try {
-    const r = await api("/me");
-    if (r.ok) return startDashboard();
-  } catch {}
-  showAuth("");
-})();
+render();
+openStream();
 </script>
 </body>
 </html>

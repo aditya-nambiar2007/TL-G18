@@ -8,12 +8,12 @@ The frontend is one file (`smart-park-assist.html`) with no build step and no de
 
 ## Features
 
-- Login and signup screens (cookie/JWT session handled by the backend)
-- Live slot updates over Server-Sent Events (SSE), with no page refresh
-- Full current-state snapshot on load for Admin and Super-Admin users
-- Slot count summary ("2 of 4 reported slots available")
-- Shows the logged-in user's email and role, plus a Log out button
+- Public read-only dashboard with live occupancy updates over Server-Sent Events (SSE)
 - Responsive layout (2×2 grid on desktop, single column on mobile) and automatic dark mode
+
+This frontend does not log users in. It reads parking occupancy from the public,
+read-only `GET /api/esp32/sse` stream. ESP32 device authentication and protected
+backend routes remain unchanged.
 
 ---
 
@@ -21,7 +21,8 @@ The frontend is one file (`smart-park-assist.html`) with no build step and no de
 
 ### 1. Place the file in the backend
 
-Serve the frontend from the **same origin** as the backend. The session cookie is `httpOnly`, and the SSE endpoint sends `Access-Control-Allow-Origin: *`, which browsers reject for requests that include credentials.
+Serve the frontend from the **same origin** as the backend so the browser can
+connect to the SSE endpoint without additional cross-origin configuration.
 
 ```
 backend/
@@ -43,43 +44,46 @@ app.use(express.static("public"));
 
 Start the server (`npm run dev`) and open `http://<server-ip>:<port>/`.
 
-### 2. Set the API base path
+### 2. Set the SSE endpoint
 
-At the top of the `<script>` in the HTML file:
+The dashboard connects to the ESP32 router's SSE endpoint. Update this setting
+if the router is mounted at a different path:
 
 ```js
-const API = "/api";              // where the backend router is mounted
-const DEFAULT_SLOTS = [1, 2, 3, 4];   // slots shown (grey) before any data arrives
+const API = "/api/esp32"; // where the ESP32 router is mounted
 ```
 
-Change `API` to match your `app.use("/…", router)` line. Add or remove ids in `DEFAULT_SLOTS` to match your lot. Any extra slot ids reported by the ESP32 are added automatically.
+Add or remove ids in `DEFAULT_SLOTS` to match your lot. Any extra slot ids
+reported by the ESP32 are added automatically.
 
 ---
 
 ## Backend endpoints used
 
+The SSE stream is read-only and public so this dashboard can receive updates
+without user login. ESP32 write routes continue to require device authentication.
+
 | Purpose | Method & path | Required role |
 |---|---|---|
-| Create account | `POST {API}/signup` | – |
-| Log in | `POST {API}/login` | – |
-| Current user (email, role) | `GET {API}/me` | User |
-| Log out | `POST {API}/logout` | User |
-| Current slot state | `GET {API}/parking-slots` | Admin |
-| Live slot updates | `GET {API}/sse` | User |
+| Live slot snapshot and updates | `GET /api/esp32/sse` | Public, read-only |
+| ESP32 login | `POST /api/esp32/login` | Device credentials |
+| ESP32 slot updates | `POST /api/esp32/slot-data` | Device token |
+| ESP32 parking events | `POST /api/esp32/parking-log` | Device token |
 
 ### Data format
 
-- **Snapshot** (`/parking-slots`): `{ "1": "Filled", "2": "Empty", ... }`
+- **SSE event** `slot_snapshot`: `{ "slots": { "1": "Filled", "2": "Empty", ... } }`
 - **SSE event** `spot_update`: `{ "slotId": 3, "occupied": true, "timestamp": "..." }`
 
 ---
 
 ## How the UI behaves
 
-- **Admin / Super-Admin:** the dashboard loads the current state of every slot, then keeps it updated through SSE.
-- **User:** the backend only sends *changes*, so a slot stays grey ("Waiting for data") until its status changes or the ESP32 reports it.
-- **Session expired:** if the SSE connection is rejected, the user is sent back to the login screen.
-- **Slot data lives in server memory.** If the backend restarts, slots show as unknown until the ESP32s send their next update.
+- On connection, the SSE stream sends a `slot_snapshot` event with the latest
+  in-memory slot states, followed by `spot_update` events as devices report changes.
+- ESP32 device writes and other protected backend routes still require authentication.
+- Slot data lives in server memory. If the backend restarts, slots are unknown
+  until the ESP32s send their next update.
 
 ---
 
@@ -87,11 +91,8 @@ Change `API` to match your `app.use("/…", router)` line. Add or remove ids in 
 
 | Problem | Likely cause |
 |---|---|
-| Login works but dashboard bounces back to login | JWT secret mismatch. Sign and verify with the same `JWT_SECRET` (some files fall back to `"supersecret"`, others to `"supersecretkey"`). Set `JWT_SECRET` in `.env`. |
-| "Can't reach the server" | Wrong `API` path, or the page is not served from the backend's origin. |
-| Status stays on "Reconnecting…" | SSE request is blocked: check cookies are sent (same origin) and the user has a valid session. |
-| All slots grey for a normal user | Expected until an ESP32 posts a change. Log in as an Admin to see the full current state. |
-| Slots never update | Check the ESP32 is posting to `/slot-data` or `/parking-log` with a valid token. |
+| All slots are grey | The stream has not received slot data yet. Check the ESP32 is posting updates with a valid device token. |
+| ESP32 data is not updating | Check the ESP32 is posting to `/slot-data` or `/parking-log` with valid device credentials. |
 
 ---
 
@@ -99,7 +100,9 @@ Change `API` to match your `app.use("/…", router)` line. Add or remove ids in 
 
 - **Colors:** edit the CSS variables at the top of the `<style>` block (`--free`, `--busy`, `--unknown`, `--bar`).
 - **Title / labels:** edit the header text and the strings in `render()`.
-- **More pages** (entry logs, parking history, user roles) can use the existing endpoints `/entry-logs`, `/parking-logs`, `/change-user-role` and `/esp32-credentials`.
+- **More pages** (entry logs, parking history, user roles) can use the existing
+  authenticated user endpoints `/api/user/entry-logs`, `/api/user/parking-logs`,
+  `/api/user/change-user-role` and `/api/user/esp32-credentials`.
 
 ---
 

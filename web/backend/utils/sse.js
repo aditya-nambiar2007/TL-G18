@@ -1,19 +1,24 @@
 let clients = [];
+let nextClientId = 0;
 
-const sseHandler = (req, res) => {
+const sseHandler = (req, res, getSlots = () => ({})) => {
     res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
-    res.setHeader("Access-Control-Allow-Origin", "*");
     res.flushHeaders();
-    res.write(`data: ${JSON.stringify({ message: "Connected to SSE stream" })}\n\n`);
 
-    const clientId = Date.now();
+    const clientId = ++nextClientId;
     clients.push({ id: clientId, res });
 
-    req.on("close", () => {
+    res.write(`event: slot_snapshot\ndata: ${JSON.stringify({ slots: getSlots() })}\n\n`);
+
+    const heartbeat = setInterval(() => {
+        res.write(": keep-alive\n\n");
+    }, 25000);
+
+    res.on("close", () => {
+        clearInterval(heartbeat);
         clients = clients.filter(client => client.id !== clientId);
-        res.end();
     });
 };
 

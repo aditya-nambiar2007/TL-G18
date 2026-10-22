@@ -33,7 +33,7 @@ void setup() {
     Serial.begin(115200);
     Serial.println("Parking system starting");
     lcd.init();
-    //initWiFi();
+    initWiFi();
     entryGate.init();
     P.init();
     strips.init();

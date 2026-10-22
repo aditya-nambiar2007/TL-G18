@@ -49,16 +49,16 @@ public:
             _servo.write(90);
             Serial.println("Opening gate for vehicle exit.");
 
-            // String payload = "{\"task\":\"Exit\"}";
-            // HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
-            // if (res.success)
-            // {
-            //     Serial.println("Exit log sent successfully (HTTP " + String(res.statusCode) + ")");
-            // }
-            // else
-            // {
-            //     Serial.println("Failed to send exit log (HTTP " + String(res.statusCode) + ")");
-            // }
+            String payload = "{\"task\":\"Exit\"}";
+            HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
+            if (res.success)
+            {
+                Serial.println("Exit log sent successfully (HTTP " + String(res.statusCode) + ")");
+            }
+            else
+            {
+                Serial.println("Failed to send exit log (HTTP " + String(res.statusCode) + ")");
+            }
 
             pulseIn(IR_PIN_ENTRY, LOW, 30000);
             delay(5000);
@@ -104,16 +104,16 @@ public:
                 int updatedSlotsAvailable = slotsAvailable - 1;
                 if (updatedSlotsAvailable < 0)
                     updatedSlotsAvailable = 0;
-                // String payload = "{\"task\":\"Entry\",\"slotsAvailable\":" + String(updatedSlotsAvailable) + "}";
-                // HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
-                // if (res.success)
-                // {
-                //     Serial.println("Entry log sent successfully (HTTP " + String(res.statusCode) + ")");
-                // }
-                // else
-                // {
-                //     Serial.println("Failed to send entry log (HTTP " + String(res.statusCode) + ")");
-                // }
+                String payload = "{\"task\":\"Entry\",\"slotsAvailable\":" + String(updatedSlotsAvailable) + "}";
+                HTTPResponse res = client.postJSON("/api/esp32/entry-log", payload);
+                if (res.success)
+                {
+                    Serial.println("Entry log sent successfully (HTTP " + String(res.statusCode) + ")");
+                }
+                else
+                {
+                    Serial.println("Failed to send entry log (HTTP " + String(res.statusCode) + ")");
+                }
             }
         }
     }

@@ -1,4 +1,5 @@
 import { Esp32LogIn, EntryLog, ParkingLog } from "../db/db.js";
+import mongoose from "../db/db.js";
 import jwt from "jsonwebtoken";
 import { hashPassword, comparePassword } from "../utils/password.js";
 import { notifyParkingSlotChange } from "../utils/sse.js";
@@ -11,6 +12,10 @@ const login = async (req, res) => {
         const { id, password } = req.body || {};
         if (!id || !password) {
             return res.status(400).json({ ok: false, error: "Missing id or password" }); // 400 Bad Request
+        }
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(401).json({ ok: false, error: "Device not found" }); // 401 Unauthorized
         }
 
         const device = await Esp32LogIn.findById(id);

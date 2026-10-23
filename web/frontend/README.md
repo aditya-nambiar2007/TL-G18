@@ -70,6 +70,11 @@ without user login. ESP32 write routes continue to require device authentication
 | ESP32 slot updates | `POST /api/esp32/slot-data` | Device token |
 | ESP32 parking events | `POST /api/esp32/parking-log` | Device token |
 
+Create ESP32 credentials through `POST /api/user/esp32-credentials` as a
+Super-Admin. The returned `id` is the MongoDB document `_id`; use that value
+with the generated `password` in the ESP32 login request. Previously issued
+credentials with a separate generated ID must be re-created.
+
 ### Data format
 
 - **SSE event** `slot_snapshot`: `{ "slots": { "1": "Filled", "2": "Empty", ... } }`

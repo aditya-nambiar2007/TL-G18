@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
 
 // Serve static frontend files (smart-park-assist.html, admin.html, etc.)
-app.use(express.static(join(__dirname, "../frontend")));
+app.use(express.static(join(__dirname, "./frontend")));
 
 app.get('/', (req, res) => { res.redirect('/smart-park-assist.html') })
 app.use("/api/esp32", esp32Routes);

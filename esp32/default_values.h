@@ -1,4 +1,4 @@
-#define DOMAIN "http://localhost:8080"
+#define DOMAIN "https://tl-g18-web.vercel.app/"
 
 // Hardware Pin Definitions for entry gate
 #define SERVO_PIN        13

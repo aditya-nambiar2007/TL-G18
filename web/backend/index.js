@@ -24,5 +24,9 @@ app.get('/', (req, res) => { res.redirect('/smart-park-assist.html') })
 app.use("/api/esp32", esp32Routes);
 app.use("/api/user", userRoutes);
 
-const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`Server listening on port ${port}`));
+if (process.env.NODE_ENV !== 'production') {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
+export default app;

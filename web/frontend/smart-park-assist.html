@@ -16,6 +16,8 @@ header{background:var(--bar);color:var(--bar-text);padding:12px 28px;font-size:2
 .logo{height:52px;width:52px;object-fit:contain;flex-shrink:0}
 .brand{display:flex;align-items:center;gap:12px}
 .right{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:400}
+.admin-link{color:inherit;border:1px solid currentColor;border-radius:8px;padding:6px 14px;font-size:14px;text-decoration:none}
+.admin-link:hover{background:rgba(255,255,255,.12)}
 main{max-width:1000px;margin:0 auto;padding:48px 24px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:48px 64px}
 .slot{border-radius:28px;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;
@@ -33,6 +35,7 @@ main{max-width:1000px;margin:0 auto;padding:48px 24px}
     <span>Smart Park Assist</span>
   </div>
   <div class="right">
+    <a class="admin-link" href="/admin.html">Admin Portal</a>
     <span id="live">Connecting...</span>
   </div>
 </header>

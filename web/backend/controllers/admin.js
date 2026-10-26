@@ -16,16 +16,16 @@ const getEntryLogs = async (req, res) => {
 }
 
 const getParkingLogs = async (req, res) => {
-    const parkingSlotId = req.query.parkingSlotId;
     const fromDate = req.query.from ? new Date(req.query.from) : new Date(0);
     const toDate = req.query.to ? new Date(req.query.to) : new Date();
-    const parkingslots = await ParkingLog.find({
-        parkingSlotId,
-        time: {
-            $gte: fromDate,
-            $lte: toDate
-        }
-    }).sort({ createdAt: -1 });
+
+    // parkingSlotId is optional — omit it to fetch logs for all slots
+    const filter = { time: { $gte: fromDate, $lte: toDate } };
+    if (req.query.parkingSlotId !== undefined) {
+        filter.parkingSlotId = Number(req.query.parkingSlotId);
+    }
+
+    const parkingslots = await ParkingLog.find(filter).sort({ time: -1 });
     res.json(parkingslots);
 }
 

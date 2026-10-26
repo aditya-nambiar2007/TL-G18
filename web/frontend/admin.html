@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartPark Admin Portal</title>
+  <meta name="description" content="Admin portal for SmartPark — view entry/exit logs and per-slot occupancy history with duration analytics.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ─── Design Tokens ──────────────────────────────────────────── */
+    :root {
+      --bg:          #0b0d14;
+      --surface:     #13161f;
+      --surface2:    #1a1e2b;
+      --glass:       rgba(255,255,255,0.04);
+      --glass-border:rgba(255,255,255,0.08);
+      --accent:      #7c6ef5;
+      --accent-glow: rgba(124,110,245,0.25);
+      --accent2:     #5b8af5;
+      --green:       #22c55e;
+      --green-dim:   rgba(34,197,94,0.12);
+      --amber:       #f59e0b;
+      --amber-dim:   rgba(245,158,11,0.12);
+      --red:         #ef4444;
+      --blue:        #38bdf8;
+      --blue-dim:    rgba(56,189,248,0.15);
+      --text:        #e8eaf0;
+      --text-muted:  #7a7f94;
+      --text-dim:    #4a4f64;
+      --radius:      14px;
+      --radius-sm:   8px;
+      --shadow:      0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    /* ─── Reset & Base ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { height: 100%; }
+    body {
+      min-height: 100%;
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    [hidden] { display: none !important; }
+
+    /* ─── Scrollbar ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+    /* ─── Auth Gate ──────────────────────────────────────────────── */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,110,245,0.12) 0%, transparent 70%),
+        var(--bg);
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 44px 40px 40px;
+      box-shadow: var(--shadow), 0 0 80px rgba(124,110,245,0.08);
+    }
+    .login-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .login-logo .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .login-logo .logo-text { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .login-logo .logo-text span { color: var(--accent); }
+    .login-card h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .login-card p  { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+    .field input {
+      width: 100%;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      margin-top: 8px;
+    }
+    .btn-primary:hover  { opacity: .9; }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    .login-error {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--red);
+    }
+
+    /* ─── App Shell ──────────────────────────────────────────────── */
+    #app-screen { min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ─── Header ─────────────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .header-title { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+    .header-title span { color: var(--accent); }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .user-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 5px 12px 5px 6px;
+      font-size: 13px;
+    }
+    .user-avatar {
+      width: 24px; height: 24px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+    #user-email { color: var(--text-muted); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-logout {
+      background: transparent;
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+    /* ─── Nav Tabs ───────────────────────────────────────────────── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0 32px;
+      display: flex;
+      gap: 4px;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 14px 20px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color .2s, border-color .2s;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .nav-tab .tab-icon { font-size: 16px; }
+    .nav-tab:hover  { color: var(--text); }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ─── Main Content ───────────────────────────────────────────── */
+    main { flex: 1; padding: 32px; max-width: 1200px; width: 100%; margin: 0 auto; }
+
+    /* ─── View Panels ────────────────────────────────────────────── */
+    .view { animation: fadeUp .25s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Section Header ─────────────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .section-title { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .section-sub   { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ─── Filter Bar ─────────────────────────────────────────────── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .filter-group { display: flex; align-items: center; gap: 8px; }
+    .filter-label { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+    .filter-input {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .filter-input:focus { border-color: var(--accent); }
+    .filter-input::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+    .btn-filter {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 18px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity .2s;
+      white-space: nowrap;
+    }
+    .btn-filter:hover { opacity: .88; }
+    .btn-filter:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ─── Toggle Pill Buttons ────────────────────────────────────── */
+    .pill-group {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-btn {
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .pill-btn.active { background: var(--accent); color: #fff; }
+
+    /* ─── Card / Table Container ─────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    /* ─── Table ──────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead tr {
+      border-bottom: 1px solid var(--glass-border);
+    }
+    th {
+      padding: 14px 20px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      white-space: nowrap;
+    }
+    td {
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      vertical-align: middle;
+    }
+    tbody tr { transition: background .15s; }
+    tbody tr:hover { background: var(--glass); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ─── Badges ─────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+    .badge-entry   { background: var(--green-dim); color: var(--green); }
+    .badge-exit    { background: var(--amber-dim);  color: var(--amber); }
+    .badge-ongoing { background: var(--blue-dim);   color: var(--blue);  }
+    .badge-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ─── Duration ───────────────────────────────────────────────── */
+    .duration { font-variant-numeric: tabular-nums; color: var(--text); }
+    .duration.unknown { color: var(--text-dim); }
+
+    /* ─── Pagination ─────────────────────────────────────────────── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-top: 1px solid var(--glass-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .pagination-info { font-size: 13px; color: var(--text-muted); }
+    .pagination-btns { display: flex; gap: 6px; }
+    .btn-page {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .btn-page:hover    { background: var(--surface2); }
+    .btn-page.active   { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-page:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ─── Slot Selector ──────────────────────────────────────────── */
+    .slot-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .slot-tab {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 18px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .slot-tab:hover  { border-color: var(--accent); color: var(--text); }
+    .slot-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ─── Empty / Loading States ─────────────────────────────────── */
+    .state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 24px;
+      color: var(--text-muted);
+      gap: 12px;
+    }
+    .state-box .state-icon { font-size: 36px; opacity: .4; }
+    .state-box .state-msg  { font-size: 15px; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--glass-border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Stats Row ──────────────────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .stat-value { font-size: 28px; font-weight: 700; line-height: 1; }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .06em; }
+
+    /* ─── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      header  { padding: 0 16px; }
+      nav     { padding: 0 12px; }
+      main    { padding: 20px 16px; }
+      th, td  { padding: 12px 14px; }
+      .section-title { font-size: 18px; }
+      .header-title  { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Auth Screen ─────────────────────────────────────────────── -->
+<div id="auth-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🅿</div>
+      <div class="logo-text">Smart<span>Park</span></div>
+    </div>
+    <h1>Admin Sign In</h1>
+    <p>Enter your admin credentials to access the portal.</p>
+    <form id="login-form" autocomplete="on">
+      <div class="field">
+        <label for="login-email">Email address</label>
+        <input id="login-email" type="email" name="email" placeholder="admin@example.com" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button id="login-btn" type="submit" class="btn-primary">Sign In</button>
+      <div id="login-error" class="login-error" hidden></div>
+    </form>
+  </div>
+</div>
+
+<!-- ── App Screen ──────────────────────────────────────────────── -->
+<div id="app-screen" hidden>
+
+  <header>
+    <div class="header-left">
+      <div class="header-logo">🅿</div>
+      <div class="header-title">Smart<span>Park</span> &mdash; Admin</div>
+    </div>
+    <div class="header-right">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-initial">A</div>
+        <span id="user-email">admin@example.com</span>
+      </div>
+      <button class="btn-logout" id="logout-btn">Sign out</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="nav-tab active" data-view="entry-log" id="tab-entry-log">
+      <span class="tab-icon">🚦</span> Entry / Exit Log
+    </button>
+    <button class="nav-tab" data-view="slot-history" id="tab-slot-history">
+      <span class="tab-icon">🅿</span> Slot History
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ── View: Entry / Exit Log ──────────────────────────────── -->
+    <div class="view" id="view-entry-log">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Entry / Exit Log</div>
+          <div class="section-sub">All gate events recorded by the ESP32 entry sensor.</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="el-stat-total">—</div>
+          <div class="stat-label">Total events</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color:var(--green)" id="el-stat-entries">—</div>
+          <div class="stat-label">Entries</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color:var(--amber)" id="el-stat-exits">—</div>
+          <div class="stat-label">Exits</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">From</span>
+          <input class="filter-input" type="date" id="el-from">
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">To</span>
+          <input class="filter-input" type="date" id="el-to">
+        </div>
+        <button class="btn-filter" id="el-fetch-btn">Fetch logs</button>
+
+        <div class="pill-group" style="margin-left:auto">
+          <button class="pill-btn active" data-filter="all"   id="el-pill-all">All</button>
+          <button class="pill-btn"        data-filter="Entry" id="el-pill-entry">Entry</button>
+          <button class="pill-btn"        data-filter="Exit"  id="el-pill-exit">Exit</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="table-wrap">
+          <table id="el-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Type</th>
+                <th>Date &amp; Time</th>
+                <th>Slots Available</th>
+              </tr>
+            </thead>
+            <tbody id="el-tbody"></tbody>
+          </table>
+        </div>
+        <div id="el-state" class="state-box">
+          <div class="state-icon">🚦</div>
+          <div class="state-msg">Select a date range and click <strong>Fetch logs</strong> to load data.</div>
+        </div>
+        <div class="pagination" id="el-pagination" hidden>
+          <span class="pagination-info" id="el-page-info"></span>
+          <div class="pagination-btns" id="el-page-btns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── View: Slot History ───────────────────────────────────── -->
+    <div class="view" id="view-slot-history" hidden>
+      <div class="section-header">
+        <div>
+          <div class="section-title">Parking Slot History</div>
+          <div class="section-sub">Per-slot occupancy log with calculated session durations.</div>
+        </div>
+      </div>
+
+      <!-- Slot selector -->
+      <div class="slot-tabs">
+        <button class="slot-tab active" data-slot="all">All Slots</button>
+        <button class="slot-tab" data-slot="1">Slot 1</button>
+        <button class="slot-tab" data-slot="2">Slot 2</button>
+        <button class="slot-tab" data-slot="3">Slot 3</button>
+        <button class="slot-tab" data-slot="4">Slot 4</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">From</span>
+          <input class="filter-input" type="date" id="sh-from">
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">To</span>
+          <input class="filter-input" type="date" id="sh-to">
+        </div>
+        <button class="btn-filter" id="sh-fetch-btn">Fetch logs</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="sh-stat-sessions">—</div>
+          <div class="stat-label">Sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="sh-stat-ongoing" style="color:var(--blue)">—</div>
+          <div class="stat-label">Currently Occupied</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="sh-stat-avg">—</div>
+          <div class="stat-label">Avg Duration</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="table-wrap">
+          <table id="sh-table">
+            <thead>
+              <tr>
+                <th>Slot</th>
+                <th>Status</th>
+                <th>Started</th>
+                <th>Ended</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody id="sh-tbody"></tbody>
+          </table>
+        </div>
+        <div id="sh-state" class="state-box">
+          <div class="state-icon">🅿</div>
+          <div class="state-msg">Select a slot and date range, then click <strong>Fetch logs</strong>.</div>
+        </div>
+        <div class="pagination" id="sh-pagination" hidden>
+          <span class="pagination-info" id="sh-page-info"></span>
+          <div class="pagination-btns" id="sh-page-btns"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /#app-screen -->
+
+<script>
+  'use strict';
+  /* ─── Config ─────────────────────────────────────────────────── */
+  const API  = '/api/user';
+  const PAGE_SIZE = 25;
+
+  /* ─── Helpers ────────────────────────────────────────────────── */
+  const $  = id => document.getElementById(id);
+  const qs = (sel, root = document) => root.querySelector(sel);
+  const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleString('en-IN', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+    });
+  }
+
+  function fmtDuration(ms) {
+    if (ms < 0) return '—';
+    const s = Math.floor(ms / 1000);
+    if (s < 60)   return `${s}s`;
+    const m = Math.floor(s / 60), rs = s % 60;
+    if (m < 60)   return `${m}m ${rs}s`;
+    const h = Math.floor(m / 60), rm = m % 60;
+    return `${h}h ${rm}m`;
+  }
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+  function weekAgoStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function showState(stateEl, tbodyEl, paginationEl, icon, msg) {
+    tbodyEl.innerHTML = '';
+    stateEl.hidden = false;
+    stateEl.innerHTML = `<div class="state-icon">${icon}</div><div class="state-msg">${msg}</div>`;
+    paginationEl.hidden = true;
+  }
+  function showSpinner(stateEl, tbodyEl, paginationEl) {
+    tbodyEl.innerHTML = '';
+    stateEl.hidden = false;
+    stateEl.innerHTML = `<div class="spinner"></div><div class="state-msg">Loading…</div>`;
+    paginationEl.hidden = true;
+  }
+
+  function buildPagination(containerEl, infoEl, total, currentPage, onPageClick) {
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    if (totalPages <= 1) { containerEl.hidden = true; return; }
+    containerEl.hidden = false;
+    const start = (currentPage - 1) * PAGE_SIZE + 1;
+    const end   = Math.min(currentPage * PAGE_SIZE, total);
+    infoEl.textContent = `Showing ${start}–${end} of ${total} records`;
+    const btns = qs('.pagination-btns', containerEl);
+    btns.innerHTML = '';
+
+    const addBtn = (label, page, isActive) => {
+      const b = document.createElement('button');
+      b.className = 'btn-page' + (isActive ? ' active' : '');
+      b.textContent = label;
+      b.disabled = isActive;
+      b.addEventListener('click', () => onPageClick(page));
+      btns.appendChild(b);
+    };
+
+    addBtn('← Prev', currentPage - 1, false);
+    qs('.pagination-btns .btn-page', containerEl)?.setAttribute('disabled', currentPage === 1 ? '' : null);
+    if (currentPage === 1) btns.firstChild.disabled = true;
+
+    // Show up to 5 page numbers
+    const range = 2;
+    for (let p = Math.max(1, currentPage - range); p <= Math.min(totalPages, currentPage + range); p++) {
+      addBtn(p, p, p === currentPage);
+    }
+
+    const prevBtn = btns.children[0];
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn-page';
+    nextBtn.textContent = 'Next →';
+    nextBtn.disabled = currentPage === totalPages;
+    nextBtn.addEventListener('click', () => onPageClick(currentPage + 1));
+    btns.appendChild(nextBtn);
+    prevBtn.disabled = currentPage === 1;
+  }
+
+  /* ─── Auth ───────────────────────────────────────────────────── */
+  async function checkSession() {
+    try {
+      const r = await fetch(`${API}/me`, { credentials: 'include' });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch { return null; }
+  }
+
+  async function doLogin(email, password) {
+    const r = await fetch(`${API}/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    // The server redirects on success (302) — fetch follows it.
+    // After redirect we just re-check the session.
+    return r.ok || r.redirected || r.status === 302 || r.status === 200;
+  }
+
+  function showApp(user) {
+    $('auth-screen').hidden = true;
+    $('app-screen').hidden  = false;
+    const email = user.email || '';
+    $('user-email').textContent  = email;
+    $('user-initial').textContent = email[0]?.toUpperCase() || 'A';
+  }
+
+  $('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn   = $('login-btn');
+    const errEl = $('login-error');
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+
+    const email    = $('login-email').value.trim();
+    const password = $('login-password').value;
+
+    try {
+      await doLogin(email, password);
+      const user = await checkSession();
+      if (user && (user.role === 'Admin' || user.role === 'Super-Admin')) {
+        showApp(user);
+      } else if (user && user.role === 'User') {
+        errEl.textContent = 'Your account does not have admin access.';
+        errEl.hidden = false;
+      } else {
+        errEl.textContent = 'Invalid email or password.';
+        errEl.hidden = false;
+      }
+    } catch {
+      errEl.textContent = 'Could not reach the server. Please try again.';
+      errEl.hidden = false;
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  });
+
+  $('logout-btn').addEventListener('click', async () => {
+    await fetch(`${API}/logout`, { method: 'POST', credentials: 'include' });
+    $('app-screen').hidden  = true;
+    $('auth-screen').hidden = false;
+    $('login-password').value = '';
+    $('login-error').hidden = true;
+    // Reset state
+    elPage = 1; elAllData = []; elFiltered = [];
+    shPage = 1; shSessions = [];
+    renderElTable(); renderShTable();
+  });
+
+  /* ─── Tab Switching ──────────────────────────────────────────── */
+  const views = { 'entry-log': $('view-entry-log'), 'slot-history': $('view-slot-history') };
+
+  qsa('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      qsa('.nav-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.entries(views).forEach(([k, el]) => { el.hidden = k !== tab.dataset.view; });
+    });
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     VIEW 1 — Entry / Exit Log
+  ══════════════════════════════════════════════════════════════ */
+  let elAllData  = [];   // raw data from API
+  let elFiltered = [];   // after pill-filter
+  let elPage     = 1;
+  let elActiveFilter = 'all';
+
+  // Set default date range
+  $('el-from').value = weekAgoStr();
+  $('el-to').value   = todayStr();
+
+  async function fetchEntryLogs() {
+    const from = $('el-from').value;
+    const to   = $('el-to').value;
+    showSpinner($('el-state'), $('el-tbody'), $('el-pagination'));
+    $('el-fetch-btn').disabled = true;
+    try {
+      const params = new URLSearchParams();
+      if (from) params.set('from', from);
+      if (to)   params.set('to',   to + 'T23:59:59');
+      const r = await fetch(`${API}/entry-logs?${params}`, { credentials: 'include' });
+      if (r.status === 401) {
+        showState($('el-state'), $('el-tbody'), $('el-pagination'), '🔒', 'Session expired — please sign in again.');
+        return;
+      }
+      elAllData = await r.json();
+      elPage = 1;
+      applyElFilter(elActiveFilter);
+    } catch {
+      showState($('el-state'), $('el-tbody'), $('el-pagination'), '⚠️', 'Failed to fetch logs. Check your connection.');
+    }
+    $('el-fetch-btn').disabled = false;
+  }
+
+  function applyElFilter(filter) {
+    elActiveFilter = filter;
+    elFiltered = filter === 'all' ? elAllData : elAllData.filter(r => r.task === filter);
+    elPage = 1;
+
+    // Update stats
+    $('el-stat-total').textContent   = elAllData.length;
+    $('el-stat-entries').textContent = elAllData.filter(r => r.task === 'Entry').length;
+    $('el-stat-exits').textContent   = elAllData.filter(r => r.task === 'Exit').length;
+
+    renderElTable();
+  }
+
+  function renderElTable() {
+    const tbody    = $('el-tbody');
+    const stateEl  = $('el-state');
+    const pagEl    = $('el-pagination');
+    const tableEl  = $('el-table');
+
+    if (elFiltered.length === 0) {
+      stateEl.hidden = false;
+      tableEl.style.display = '';
+      tbody.innerHTML = '';
+      if (elAllData.length === 0 && elPage === 1) {
+        stateEl.innerHTML = `<div class="state-icon">📋</div><div class="state-msg">No records found for the selected period.</div>`;
+      } else {
+        stateEl.innerHTML = `<div class="state-icon">🔍</div><div class="state-msg">No ${elActiveFilter} events in this range.</div>`;
+      }
+      pagEl.hidden = true;
+      return;
+    }
+
+    stateEl.hidden = true;
+    tableEl.style.display = '';
+
+    const start = (elPage - 1) * PAGE_SIZE;
+    const slice = elFiltered.slice(start, start + PAGE_SIZE);
+    const globalStart = start;
+
+    tbody.innerHTML = slice.map((row, i) => {
+      const num   = elFiltered.length - (globalStart + i);
+      const badge = row.task === 'Entry'
+        ? `<span class="badge badge-entry">▲ Entry</span>`
+        : `<span class="badge badge-exit">▼ Exit</span>`;
+      const slots = row.task === 'Entry' && row.slotsAvailable !== undefined
+        ? `<span style="font-weight:600">${row.slotsAvailable}</span> <span style="color:var(--text-muted);font-size:12px">remaining</span>`
+        : `<span style="color:var(--text-dim)">—</span>`;
+      return `<tr>
+        <td style="color:var(--text-muted);font-size:13px">${num}</td>
+        <td>${badge}</td>
+        <td style="font-variant-numeric:tabular-nums">${fmtDate(row.time)}</td>
+        <td>${slots}</td>
+      </tr>`;
+    }).join('');
+
+    buildPagination($('el-pagination'), $('el-page-info'), elFiltered.length, elPage, p => {
+      elPage = p;
+      renderElTable();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  $('el-fetch-btn').addEventListener('click', fetchEntryLogs);
+
+  // Pill filter buttons
+  qsa('.pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      qsa('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyElFilter(btn.dataset.filter);
+    });
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     VIEW 2 — Parking Slot History
+  ══════════════════════════════════════════════════════════════ */
+  let shSessions  = [];   // computed session objects
+  let shPage      = 1;
+  let shActiveSlot = 'all';
+
+  $('sh-from').value = weekAgoStr();
+  $('sh-to').value   = todayStr();
+
+  // Slot tab clicks
+  qsa('.slot-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      qsa('.slot-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      shActiveSlot = btn.dataset.slot;
+    });
+  });
+
+  /*
+   * computeSessions(logs)
+   * logs: array of { parkingSlotId, task: "Entry"|"Exit", time }
+   *       sorted newest-first (as the API returns them)
+   *
+   * Returns array of sessions:
+   *   { slotId, entryTime, exitTime, duration (ms | null for ongoing) }
+   * Sorted newest entry first.
+   */
+  function computeSessions(logs) {
+    // Group by slot
+    const bySlot = {};
+    for (const log of logs) {
+      const sid = String(log.parkingSlotId);
+      if (!bySlot[sid]) bySlot[sid] = [];
+      bySlot[sid].push(log);
+    }
+
+    const sessions = [];
+
+    for (const sid in bySlot) {
+      // Work oldest→newest to pair Entry→Exit correctly
+      const slotLogs = [...bySlot[sid]].sort((a, b) => new Date(a.time) - new Date(b.time));
+      const entryStack = [];  // stack of pending entry times
+
+      for (const log of slotLogs) {
+        if (log.task === 'Entry') {
+          entryStack.push(new Date(log.time));
+        } else if (log.task === 'Exit') {
+          const entryTime = entryStack.pop();
+          const exitTime  = new Date(log.time);
+          sessions.push({
+            slotId:    sid,
+            entryTime: entryTime || null,
+            exitTime,
+            duration:  entryTime ? exitTime - entryTime : null
+          });
+        }
+      }
+      // Any remaining entries in stack are "Ongoing"
+      while (entryStack.length > 0) {
+        sessions.push({
+          slotId:    sid,
+          entryTime: entryStack.pop(),
+          exitTime:  null,   // still ongoing
+          duration:  null
+        });
+      }
+    }
+
+    // Sort sessions newest-entry first
+    sessions.sort((a, b) => {
+      const ta = a.entryTime || a.exitTime;
+      const tb = b.entryTime || b.exitTime;
+      return tb - ta;
+    });
+
+    return sessions;
+  }
+
+  async function fetchSlotHistory() {
+    const from = $('sh-from').value;
+    const to   = $('sh-to').value;
+    showSpinner($('sh-state'), $('sh-tbody'), $('sh-pagination'));
+    $('sh-fetch-btn').disabled = true;
+    shSessions = [];
+
+    try {
+      const params = new URLSearchParams();
+      if (from) params.set('from', from);
+      if (to)   params.set('to',   to + 'T23:59:59');
+      if (shActiveSlot !== 'all') params.set('parkingSlotId', shActiveSlot);
+
+      const r = await fetch(`${API}/parking-logs?${params}`, { credentials: 'include' });
+      if (r.status === 401) {
+        showState($('sh-state'), $('sh-tbody'), $('sh-pagination'), '🔒', 'Session expired — please sign in again.');
+        return;
+      }
+      const logs = await r.json();
+      shSessions = computeSessions(logs);
+      shPage = 1;
+      renderShTable();
+    } catch {
+      showState($('sh-state'), $('sh-tbody'), $('sh-pagination'), '⚠️', 'Failed to fetch slot history. Check your connection.');
+    }
+    $('sh-fetch-btn').disabled = false;
+  }
+
+  function renderShTable() {
+    const tbody   = $('sh-tbody');
+    const stateEl = $('sh-state');
+    const pagEl   = $('sh-pagination');
+
+    if (shSessions.length === 0) {
+      stateEl.hidden = false;
+      tbody.innerHTML = '';
+      pagEl.hidden = true;
+      if (shSessions.length === 0) {
+        // may not have fetched yet
+      }
+      return;
+    }
+
+    // Stats
+    const completed = shSessions.filter(s => s.duration !== null);
+    const ongoing   = shSessions.filter(s => s.exitTime === null);
+    const avgMs     = completed.length
+      ? completed.reduce((sum, s) => sum + s.duration, 0) / completed.length
+      : null;
+
+    $('sh-stat-sessions').textContent = completed.length;
+    $('sh-stat-ongoing').textContent  = ongoing.length;
+    $('sh-stat-avg').textContent      = avgMs !== null ? fmtDuration(avgMs) : '—';
+
+    stateEl.hidden = true;
+
+    const start = (shPage - 1) * PAGE_SIZE;
+    const slice = shSessions.slice(start, start + PAGE_SIZE);
+
+    tbody.innerHTML = slice.map(s => {
+      const slotBadge = `<span class="badge-slot">${s.slotId}</span>`;
+      let statusBadge, durationCell;
+
+      if (s.exitTime === null) {
+        // Ongoing
+        statusBadge  = `<span class="badge badge-ongoing">● Ongoing</span>`;
+        durationCell = `<span class="duration" style="color:var(--blue)">${fmtDuration(Date.now() - s.entryTime)}<span style="color:var(--text-dim);font-size:11px"> so far</span></span>`;
+      } else if (s.entryTime === null) {
+        // Exit with no matching entry (outside date window)
+        statusBadge  = `<span class="badge badge-exit">▼ Exit</span>`;
+        durationCell = `<span class="duration unknown">—</span>`;
+      } else {
+        statusBadge  = `<span class="badge badge-exit">✓ Completed</span>`;
+        durationCell = `<span class="duration">${fmtDuration(s.duration)}</span>`;
+      }
+
+      const entryCell = s.entryTime ? fmtDate(s.entryTime) : `<span style="color:var(--text-dim)">—</span>`;
+      const exitCell  = s.exitTime  ? fmtDate(s.exitTime)  : `<span style="color:var(--text-dim)">In progress</span>`;
+
+      return `<tr>
+        <td>${slotBadge}</td>
+        <td>${statusBadge}</td>
+        <td style="font-variant-numeric:tabular-nums">${entryCell}</td>
+        <td style="font-variant-numeric:tabular-nums">${exitCell}</td>
+        <td>${durationCell}</td>
+      </tr>`;
+    }).join('');
+
+    buildPagination(pagEl, $('sh-page-info'), shSessions.length, shPage, p => {
+      shPage = p;
+      renderShTable();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  $('sh-fetch-btn').addEventListener('click', fetchSlotHistory);
+
+  /* ─── Boot ───────────────────────────────────────────────────── */
+  (async () => {
+    const user = await checkSession();
+    if (user && (user.role === 'Admin' || user.role === 'Super-Admin')) {
+      showApp(user);
+    }
+    // else: auth screen is already visible by default
+  })();
+</script>
+</body>
+</html>

@@ -8,14 +8,21 @@ const signup = async (req, res) => {
     if (!email || !password) return res.status(400).json({ message: "Bad Request: missing required fields" });
     const salt = randomSalt()
 
-    new User({
-        email,
-        salt,
-        password: hashPassword(password, salt),
-        role: 'User'
-    }).save();
-
-    res.redirect('/login');
+    try {
+        await new User({
+            email,
+            salt,
+            password: hashPassword(password, salt),
+            role: 'User'
+        }).save();
+        res.status(201).json({ message: "Account created successfully" });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message: "An account with this email already exists" });
+        }
+        console.error("Error creating user account:", error);
+        res.status(500).json({ message: "Could not create account" });
+    }
 }
 const login = async (req, res) => {
     const { email, password } = req.body;

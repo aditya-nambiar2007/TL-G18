@@ -1,0 +1,9 @@
+{
+  "name": "smart-park",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch backend/index.js",
+    "start": "node backend/index.js"
+  }
+}

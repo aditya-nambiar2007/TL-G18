@@ -3,13 +3,12 @@ import { hashPassword, newESP32 } from "../utils/password.js";
 import { User } from "../db/db.js";
 
 const createESP32Credentials = async (req, res) => {
-    const { id, password, salt } = newESP32();
-    await new Esp32LogIn({
-        id,
+    const { password, salt } = newESP32();
+    const device = await new Esp32LogIn({
         password: hashPassword(password, salt),
         salt
     }).save();
-    res.status(201).json({ id, password });
+    res.status(201).json({ id: device._id, password });
 };
 
 const updateRole = async (req, res) => {

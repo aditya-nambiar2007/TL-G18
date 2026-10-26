@@ -27,7 +27,6 @@ const parkingLogSchema = new mongoose.Schema({
 });
 
 const esp32LogInSchema = new mongoose.Schema({
-  id: { type: String, required: true, unique: true },
   password: { type: String, required: true },
   salt: { type: String, required: true }
 });

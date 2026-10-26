@@ -1,4 +1,4 @@
-import { hash, randomBytes, randomUUID } from "crypto"
+import { hash, randomBytes } from "crypto"
 
 /**
  * Generation of a random 32 byte salt for password hashing
@@ -7,18 +7,15 @@ import { hash, randomBytes, randomUUID } from "crypto"
 export const randomSalt = () => randomBytes(32)
 
 /**
- * generation of a new ESP32 device credentials, including id, password and salt
- * @returns {Object} - An object containing the id, password and salt of the new ESP32 device
- * @property {string} id - The unique identifier for the new ESP32 device
+ * Generates a new ESP32 device password and salt.
+ * @returns {Object} An object containing the password and salt for the new ESP32 device
  * @property {Buffer} password - The randomly generated password for the new ESP32 device
  * @property {Buffer} salt - The randomly generated salt for password hashing
- * @returns Credentials of new ESP32 device, including id, password and salt
  */
 export const newESP32 = () => {
-    const id = randomUUID();
     const password = randomBytes(16);
     const salt = randomSalt();
-    return { id, password, salt };
+    return { password, salt };
 }
 
 /**

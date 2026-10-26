@@ -16,6 +16,8 @@ header{background:var(--bar);color:var(--bar-text);padding:18px 28px;font-size:2
 .right{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:400}
 button{font-family:inherit;cursor:pointer}
 .btn-sm{background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;padding:6px 14px;font-size:14px}
+.connect-form{display:flex;align-items:center;gap:6px}
+.connect-form input{width:190px;max-width:42vw;padding:6px 9px;border:1px solid var(--bar-text);border-radius:6px;background:var(--bg);color:var(--text);font:14px Arial,sans-serif}
 main{max-width:1000px;margin:0 auto;padding:48px 24px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:48px 64px}
 .slot{border-radius:28px;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;
@@ -24,13 +26,20 @@ main{max-width:1000px;margin:0 auto;padding:48px 24px}
 .slot small{font-size:14px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-top:4px}
 .summary{text-align:center;margin-top:36px;font-size:18px}
 .note{text-align:center;margin-top:10px;font-size:14px}
-@media(max-width:600px){.grid{grid-template-columns:1fr;gap:24px}header{font-size:22px}.slot{font-size:26px;min-height:110px}}
+#server-url{color:#ffffff}
+@media(max-width:600px){.grid{grid-template-columns:1fr;gap:24px}header{font-size:22px}.slot{font-size:26px;min-height:110px}.right{flex-wrap:wrap}.connect-form input{width:160px}}
 </style>
 </head>
 <body>
 <header>
   <span>Smart Park Assist</span>
-  <div class="right"><span id="live">Connecting…</span></div>
+  <div class="right">
+    <form class="connect-form" id="connect-form">
+      <input id="server-url" type="url" aria-label="Web server URL" placeholder="https://parking.slot.server" required>
+      <button class="btn-sm" type="submit">Connect</button>
+    </form>
+    <span id="live">Connecting…</span>
+  </div>
 </header>
 
 <main id="dash">
@@ -40,7 +49,6 @@ main{max-width:1000px;margin:0 auto;padding:48px 24px}
 </main>
 
 <script>
-const API = "http://10.104.24.121:3000/api/esp32";
 const DEFAULT_SLOTS = [1, 2, 3, 4];   // shown grey until the backend reports them
 
 const $ = id => document.getElementById(id);
@@ -62,8 +70,22 @@ function render() {
     : "";
 }
 
-function openStream() {
-  stream = new EventSource(`${API}/sse`);
+function openStream(serverAddress) {
+  if(!serverAddress)return;
+  const serverUrl = new URL(serverAddress);
+  if (!["http:", "https:"].includes(serverUrl.protocol) || serverUrl.username || serverUrl.password) {
+    $("live").textContent = "Enter an HTTP(S) server URL";
+    return;
+  }
+  serverUrl.pathname = `${serverUrl.pathname.replace(/\/+$/, "")}/api/esp32`;
+  serverUrl.search = "";
+  serverUrl.hash = "";
+
+  if (stream) stream.close();
+  for (const id of Object.keys(slots)) delete slots[id];
+  render();
+
+  stream = new EventSource(`${serverUrl.toString()}/sse`);
   stream.onopen = () => { $("live").textContent = "● Live"; };
   stream.addEventListener("slot_snapshot", event => {
     const snapshot = JSON.parse(event.data);
@@ -78,8 +100,18 @@ function openStream() {
   stream.onerror = () => { $("live").textContent = "Reconnecting…"; };
 }
 
+$("connect-form").addEventListener("submit", event => {
+  event.preventDefault();
+  openStream($("server-url").value.trim());
+});
+
 render();
-openStream();
+if (location.hostname){
+  $("connect-form").style.display = 'none'
+  $("server-url").disabled = true
+  $("server-url").value=location.hostname;
+}
+openStream($("server-url").value);
 </script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import { User } from "../db/db.js"
 import jwt from "jsonwebtoken";
 import { comparePassword, hashPassword, randomSalt } from "../utils/password.js";
 import { sseHandler } from "../utils/sse.js";
+import { isConfiguredAdmin } from "../utils/roles.js";
 
 const signup = async (req, res) => {
     const { email, password } = req.body;
@@ -43,7 +44,10 @@ const getUserInfo = async (req, res) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecret");
         const user = await User.findById(decoded.id);
         if (!user) return res.status(404).json({ message: "User not found" });
-        res.json({ email: user.email, role: user.role });
+        res.json({
+            email: user.email,
+            role: isConfiguredAdmin(user.email) ? "Super-Admin" : user.role
+        });
     } catch (error) {
         res.status(401).json({ message: "Unauthorized: invalid token" });
     }

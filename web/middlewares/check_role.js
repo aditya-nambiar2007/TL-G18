@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { User } from "../db/db.js";
+import { isConfiguredAdmin } from "../utils/roles.js";
 
 const roleHierarchy = { User: 1, Admin: 2, "Super-Admin": 3 };
 /*
@@ -12,21 +13,17 @@ export const check_role = (role) => async (req, res, next) => {
   if (!token) return res.status(401).json({ message: "Unauthorized: no token provided" });
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecretkey");
-    if (process.env.ADMINS.split(',').includes(decoded?.email)) {
-      req.user = { email: decoded.email, role: "Super-Admin" };
-    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecret");
     if (!decoded || !decoded.id) return res.status(401).json({ message: "Unauthorized: invalid token payload" });
 
-    const user = await User.findById(decoded.id);
-    delete user.password;
-    delete user.salt;
-    if (!user || (roleHierarchy[user.role] ?? 0) < (roleHierarchy[role] ?? Infinity)) {
+    const user = await User.findById(decoded.id).select("-password -salt").lean();
+    if (!user) return res.status(401).json({ message: "Unauthorized: role mismatch" });
+    const effectiveRole = isConfiguredAdmin(user.email) ? "Super-Admin" : user.role;
+    if ((roleHierarchy[effectiveRole] ?? 0) < (roleHierarchy[role] ?? Infinity)) {
       return res.status(401).json({ message: "Unauthorized: role mismatch" });
     }
 
-
-    req.user = user;
+    req.user = { ...user, role: effectiveRole };
     return next();
   } catch (error) {
     return res.status(401).json({ message: "Unauthorized: invalid token" });

@@ -2,7 +2,8 @@
 
 A single-file web dashboard for the Smart Park Assist IoT parking system. It shows each parking slot as a card in real time: **green = available**, **red = occupied**, **grey = no data yet**.
 
-The frontend is one file (`smart-park-assist.html`) with no build step and no dependencies other than the Oswald Google Font.
+The live occupancy dashboard is a standalone file (`smart-park-assist.html`)
+with no build step. The admin portal is available separately at `admin.html`.
 
 ---
 
@@ -10,10 +11,13 @@ The frontend is one file (`smart-park-assist.html`) with no build step and no de
 
 - Public read-only dashboard with live occupancy updates over Server-Sent Events (SSE)
 - Responsive layout (2×2 grid on desktop, single column on mobile) and automatic dark mode
+- Admin portal at `/admin.html` for entry and parking history
+- Superadmin-only tools in the admin portal for creating ESP32 credentials and changing user roles
 
-This frontend does not log users in. It reads parking occupancy from the public,
-read-only `GET /api/esp32/sse` stream. ESP32 device authentication and protected
-backend routes remain unchanged.
+The live occupancy dashboard does not log users in; it reads parking occupancy
+from the public, read-only `GET /api/esp32/sse` stream. The separate admin portal
+requires an account, and its Superadmin tab is available only to Super-Admins.
+ESP32 device authentication and protected backend routes remain enforced.
 
 ---
 
@@ -69,11 +73,15 @@ without user login. ESP32 write routes continue to require device authentication
 | ESP32 login | `POST /api/esp32/login` | Device credentials |
 | ESP32 slot updates | `POST /api/esp32/slot-data` | Device token |
 | ESP32 parking events | `POST /api/esp32/parking-log` | Device token |
+| List accounts for role management | `GET /api/user/super-admin/users` | Super-Admin |
+| Change an account role | `POST /api/user/change-user-role` | Super-Admin |
+| Create ESP32 credentials | `POST /api/user/esp32-credentials` | Super-Admin |
 
-Create ESP32 credentials through `POST /api/user/esp32-credentials` as a
-Super-Admin. The returned `id` is the MongoDB document `_id`; use that value
-with the generated `password` in the ESP32 login request. Previously issued
-credentials with a separate generated ID must be re-created.
+In `/admin.html`, sign in as a Super-Admin and open the **Superadmin** tab to
+create device credentials or manage account roles. The generated ESP32 password
+is displayed only once. The returned `id` is the MongoDB document `_id`; use
+that value with the generated `password` in the ESP32 login request. Previously
+issued credentials with a separate generated ID must be re-created.
 
 ### Data format
 
@@ -105,9 +113,9 @@ credentials with a separate generated ID must be re-created.
 
 - **Colors:** edit the CSS variables at the top of the `<style>` block (`--free`, `--busy`, `--unknown`, `--bar`).
 - **Title / labels:** edit the header text and the strings in `render()`.
-- **More pages** (entry logs, parking history, user roles) can use the existing
-  authenticated user endpoints `/api/user/entry-logs`, `/api/user/parking-logs`,
-  `/api/user/change-user-role` and `/api/user/esp32-credentials`.
+- The admin portal gates Superadmin tools using the authenticated user's role.
+  The account-list, role-update, and ESP32-credential endpoints also require
+  the Super-Admin role on the server.
 
 ---
 

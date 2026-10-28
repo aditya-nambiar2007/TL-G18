@@ -4,7 +4,7 @@ import { hash, randomBytes } from "crypto"
  * Generation of a random 32 byte salt for password hashing
  * @returns Random 32 byte salt
  */
-export const randomSalt = () => randomBytes(32)
+export const randomSalt = () => randomBytes(32).toString("hex")
 
 /**
  * Generates a new ESP32 device password and salt.
@@ -13,8 +13,8 @@ export const randomSalt = () => randomBytes(32)
  * @property {Buffer} salt - The randomly generated salt for password hashing
  */
 export const newESP32 = () => {
-    const password = randomBytes(16);
-    const salt = randomSalt();
+    const password = randomBytes(32).toString("hex");
+    const salt = randomSalt().toString("hex");
     return { password, salt };
 }
 

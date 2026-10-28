@@ -247,6 +247,62 @@
     .nav-tab:hover  { color: var(--text); }
     .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
+    /* ─── Superadmin Management ──────────────────────────────────── */
+    .manage-card { padding: 22px; margin-bottom: 24px; }
+    .manage-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .manage-heading .section-title { font-size: 17px; }
+    .role-select {
+      min-width: 140px;
+      background: var(--surface2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .role-select:disabled { opacity: .55; }
+    .btn-small {
+      background: var(--surface2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-small:hover { border-color: var(--accent); }
+    .btn-small:disabled { opacity: .5; cursor: not-allowed; }
+    .management-message {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--green-dim);
+      border: 1px solid rgba(34,197,94,.25);
+      color: var(--green);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .management-message.error {
+      background: rgba(239,68,68,.1);
+      border-color: rgba(239,68,68,.25);
+      color: var(--red);
+    }
+    .credential-values { margin-top: 10px; }
+    .credential-values code { user-select: all; color: var(--text); }
+    .credential-values p + p { margin-top: 6px; }
+    .manage-note { color: var(--text-muted); font-size: 13px; }
+    .role-actions { display: flex; align-items: center; gap: 8px; }
+
     /* ─── Main Content ───────────────────────────────────────────── */
     main { flex: 1; padding: 32px; max-width: 1200px; width: 100%; margin: 0 auto; }
 
@@ -562,6 +618,9 @@
     <button class="nav-tab" data-view="slot-history" id="tab-slot-history">
       <span class="tab-icon">🅿</span> Slot History
     </button>
+    <button class="nav-tab" data-view="super-admin" id="tab-super-admin" hidden>
+      <span class="tab-icon">⚙</span> Superadmin
+    </button>
   </nav>
 
   <main>
@@ -708,6 +767,50 @@
           <div class="pagination-btns" id="sh-page-btns"></div>
         </div>
       </div>
+    </div>
+
+    <!-- ── View: Superadmin ─────────────────────────────────────── -->
+    <div class="view" id="view-super-admin" hidden>
+      <div class="section-header">
+        <div>
+          <div class="section-title">Superadmin Management</div>
+          <div class="section-sub">Create ESP32 login credentials and manage account roles.</div>
+        </div>
+      </div>
+
+      <section class="card manage-card" aria-labelledby="esp32-management-title">
+        <div class="manage-heading">
+          <div>
+            <h2 class="section-title" id="esp32-management-title">ESP32 credentials</h2>
+            <p class="manage-note">The generated password is shown only once. Save it securely.</p>
+          </div>
+          <button class="btn-filter" type="button" id="create-esp32-btn">Create credentials</button>
+        </div>
+        <div id="esp32-message" class="management-message" role="status" aria-live="polite" hidden></div>
+        <div id="esp32-credentials" class="management-message credential-values" hidden>
+          <p>Device ID: <code id="esp32-id"></code></p>
+          <p>Password: <code id="esp32-password"></code></p>
+        </div>
+      </section>
+
+      <section class="card manage-card" aria-labelledby="user-management-title">
+        <div class="manage-heading">
+          <div>
+            <h2 class="section-title" id="user-management-title">User roles</h2>
+            <p class="manage-note">Superadmin roles assigned through ADMINS are protected.</p>
+          </div>
+          <button class="btn-small" type="button" id="refresh-users-btn">Refresh users</button>
+        </div>
+        <div id="users-message" class="management-message" role="status" aria-live="polite" hidden></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Email</th><th>Current role</th><th>Change role</th></tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
   </main>
@@ -890,6 +993,13 @@
     const email = user.email || '';
     $('user-email').textContent  = email;
     $('user-initial').textContent = email[0]?.toUpperCase() || 'A';
+    const isSuperAdmin = user.role === 'Super-Admin';
+    $('tab-super-admin').hidden = !isSuperAdmin;
+    $('view-entry-log').hidden = false;
+    $('view-slot-history').hidden = true;
+    $('view-super-admin').hidden = true;
+    qsa('.nav-tab').forEach(tab => tab.classList.toggle('active', tab.id === 'tab-entry-log'));
+    if (isSuperAdmin) loadSuperAdminUsers();
   }
 
   $('login-form').addEventListener('submit', async e => {
@@ -937,7 +1047,11 @@
   });
 
   /* ─── Tab Switching ──────────────────────────────────────────── */
-  const views = { 'entry-log': $('view-entry-log'), 'slot-history': $('view-slot-history') };
+  const views = {
+    'entry-log': $('view-entry-log'),
+    'slot-history': $('view-slot-history'),
+    'super-admin': $('view-super-admin')
+  };
 
   qsa('.nav-tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -945,6 +1059,124 @@
       tab.classList.add('active');
       Object.entries(views).forEach(([k, el]) => { el.hidden = k !== tab.dataset.view; });
     });
+  });
+
+  /* ─── Superadmin Management ──────────────────────────────────── */
+  function setManagementMessage(element, message, isError = false) {
+    element.textContent = message;
+    element.classList.toggle('error', isError);
+    element.hidden = false;
+  }
+
+  async function getResponseMessage(response, fallback) {
+    try {
+      const body = await response.json();
+      return body.message || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function loadSuperAdminUsers() {
+    const message = $('users-message');
+    const tbody = $('users-tbody');
+    message.hidden = true;
+    tbody.innerHTML = '';
+    try {
+      const response = await fetch(`${API}/super-admin/users`, { credentials: 'include' });
+      if (!response.ok) {
+        throw new Error(await getResponseMessage(response, 'Could not load users.'));
+      }
+      const users = await response.json();
+      for (const user of users) {
+        const row = document.createElement('tr');
+        const emailCell = document.createElement('td');
+        emailCell.textContent = user.email;
+        const currentRoleCell = document.createElement('td');
+        currentRoleCell.textContent = user.role;
+        const actionCell = document.createElement('td');
+        const actionGroup = document.createElement('div');
+        actionGroup.className = 'role-actions';
+        const select = document.createElement('select');
+        select.className = 'role-select';
+        select.setAttribute('aria-label', `Role for ${user.email}`);
+        for (const role of ['User', 'Admin', 'Super-Admin']) {
+          const option = document.createElement('option');
+          option.value = role;
+          option.textContent = role;
+          select.appendChild(option);
+        }
+        select.value = user.role;
+        select.disabled = user.roleLocked;
+        const saveButton = document.createElement('button');
+        saveButton.type = 'button';
+        saveButton.className = 'btn-small';
+        saveButton.textContent = 'Save';
+        saveButton.disabled = user.roleLocked;
+        saveButton.addEventListener('click', () => updateUserRole(user.id, select, currentRoleCell, saveButton));
+        actionGroup.append(select, saveButton);
+        actionCell.appendChild(actionGroup);
+        row.append(emailCell, currentRoleCell, actionCell);
+        tbody.appendChild(row);
+      }
+      if (users.length === 0) setManagementMessage(message, 'No user accounts found.');
+    } catch (error) {
+      setManagementMessage(message, error.message || 'Could not load users.', true);
+    }
+  }
+
+  async function updateUserRole(userId, select, currentRoleCell, saveButton) {
+    const message = $('users-message');
+    message.hidden = true;
+    saveButton.disabled = true;
+    try {
+      const response = await fetch(`${API}/change-user-role`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, newRole: select.value })
+      });
+      if (!response.ok) {
+        throw new Error(await getResponseMessage(response, 'Could not update user role.'));
+      }
+      currentRoleCell.textContent = select.value;
+      setManagementMessage(message, 'User role updated.');
+    } catch (error) {
+      setManagementMessage(message, error.message || 'Could not update user role.', true);
+      await loadSuperAdminUsers();
+    } finally {
+      saveButton.disabled = select.disabled;
+    }
+  }
+
+  $('refresh-users-btn').addEventListener('click', loadSuperAdminUsers);
+
+  $('create-esp32-btn').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const message = $('esp32-message');
+    const credentials = $('esp32-credentials');
+    message.hidden = true;
+    credentials.hidden = true;
+    button.disabled = true;
+    button.textContent = 'Creating…';
+    try {
+      const response = await fetch(`${API}/esp32-credentials`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error(await getResponseMessage(response, 'Could not create ESP32 credentials.'));
+      }
+      const device = await response.json();
+      $('esp32-id').textContent = device.id;
+      $('esp32-password').textContent = device.password;
+      credentials.hidden = false;
+    } catch (error) {
+      setManagementMessage(message, error.message || 'Could not create ESP32 credentials.', true);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Create credentials';
+    }
   });
 
   /* ══════════════════════════════════════════════════════════════

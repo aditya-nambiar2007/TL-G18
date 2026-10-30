@@ -1002,6 +1002,21 @@
     if (isSuperAdmin) loadSuperAdminUsers();
   }
 
+  async function loadOccupiedSlotCount() {
+    const countEl = $('sh-stat-ongoing');
+    try {
+      const response = await fetch(`${API}/parking-slots`, { credentials: 'include' });
+      if (!response.ok) throw new Error(`Parking slots request failed: ${response.status}`);
+      const slots = await response.json();
+      countEl.textContent = Object.values(slots).filter(status => status === 'Filled').length;
+      countEl.title = '';
+    } catch (error) {
+      console.error('Failed to fetch currently occupied parking slots:', error);
+      countEl.textContent = '—';
+      countEl.title = 'Could not load occupied parking slots.';
+    }
+  }
+
   $('login-form').addEventListener('submit', async e => {
     e.preventDefault();
     const btn   = $('login-btn');
@@ -1058,6 +1073,7 @@
       qsa('.nav-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       Object.entries(views).forEach(([k, el]) => { el.hidden = k !== tab.dataset.view; });
+      if (tab.dataset.view === 'slot-history') loadOccupiedSlotCount();
     });
   });
 
@@ -1206,6 +1222,7 @@
         return;
       }
       elAllData = await r.json();
+      elAllData.sort((a, b) => new Date(b.time) - new Date(a.time));
       elPage = 1;
       applyElFilter(elActiveFilter);
     } catch {
@@ -1411,13 +1428,11 @@
 
     // Stats
     const completed = shSessions.filter(s => s.duration !== null);
-    const ongoing   = shSessions.filter(s => s.exitTime === null);
     const avgMs     = completed.length
       ? completed.reduce((sum, s) => sum + s.duration, 0) / completed.length
       : null;
 
     $('sh-stat-sessions').textContent = completed.length;
-    $('sh-stat-ongoing').textContent  = ongoing.length;
     $('sh-stat-avg').textContent      = avgMs !== null ? fmtDuration(avgMs) : '—';
 
     stateEl.hidden = true;

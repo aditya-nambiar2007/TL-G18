@@ -10,7 +10,7 @@ const getEntryLogs = async (req, res) => {
             $gte: fromDate,
             $lte: toDate
         }
-    }).sort({ time: -1 });
+    });
 
     res.json(logs);
 }

@@ -17,7 +17,7 @@ public:
 
     inline void update(const bool occupied[])
     {
-        const bool flag_3_4 = !occupied[2] || !occupied[3];
+        const bool flag_3_4 = !occupied[1] || !occupied[2];
         bool flag_any = false;
 
         for (int i = 0; i < MAX_SLOTS; i++)

@@ -1383,6 +1383,8 @@
     return sessions;
   }
 
+  setInterval(loadOccupiedSlotCount, 1000)
+
   async function fetchSlotHistory() {
     const from = $('sh-from').value;
     const to   = $('sh-to').value;
